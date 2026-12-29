@@ -263,9 +263,9 @@ function VanMap({ location, spot, onLeaveSpot }: VanMapProps) {
         </Map>
       </div>
       {/* The gaps between the panels let touches through to the map. */}
-      <div className="pointer-events-none absolute inset-3 flex flex-col-reverse items-start justify-end gap-3 *:pointer-events-auto sm:flex-row sm:justify-between">
+      <div className="pointer-events-none absolute inset-3 flex flex-col items-start justify-between gap-3 *:pointer-events-auto max-sm:bottom-10 sm:flex-row">
         {/* Phones have room for the sun or the places, not both. */}
-        <div className={showPlaces ? 'max-sm:hidden' : ''}>
+        <div className={`max-sm:order-last ${showPlaces ? 'max-sm:hidden' : ''}`}>
           <SunPanel location={location} />
         </div>
         <div className="pointer-events-none! flex max-h-full flex-col-reverse gap-3 *:pointer-events-auto max-sm:w-full sm:flex-row sm:items-start">
