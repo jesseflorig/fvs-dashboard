@@ -1,0 +1,75 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fvs-dashboard
+spec:
+  replicas: 2
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app: fvs-dashboard
+  template:
+    metadata:
+      labels:
+        app: fvs-dashboard
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      # Prefer separate nodes so the page survives losing one.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: fvs-dashboard
+      containers:
+        - name: nginx
+          # Same image as the vanlab static site, so nodes often have it cached.
+          image: nginx:alpine
+          imagePullPolicy: IfNotPresent
+          command: ["nginx", "-c", "/etc/fvs-dashboard/nginx.conf", "-g", "daemon off;"]
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: config
+              mountPath: /etc/fvs-dashboard
+            - name: site
+              mountPath: /site
+            - name: assets
+              mountPath: /site-assets/assets
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: config
+          configMap:
+            name: nginx-config
+        - name: site
+          configMap:
+            name: site
+        - name: assets
+          configMap:
+            name: site-assets
+        - name: tmp
+          emptyDir: {}

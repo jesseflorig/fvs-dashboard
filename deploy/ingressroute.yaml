@@ -1,0 +1,15 @@
+# The certificate comes from the shared fleet1.lan wildcard in Traefik's TLS store.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: fvs-dashboard
+spec:
+  entryPoints:
+    - websecure
+  tls: {}
+  routes:
+    - match: Host(`fleet1.lan`)
+      kind: Rule
+      services:
+        - name: fvs-dashboard
+          port: 80

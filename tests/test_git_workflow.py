@@ -28,6 +28,10 @@ class MirrorTest(unittest.TestCase):
         (self.root / "dev" / "Makefile").write_bytes((ROOT / "Makefile").read_bytes())
         (self.root / "dev" / "scripts").mkdir()
         (self.root / "dev/scripts/mirror-main.sh").write_bytes((ROOT / "scripts/mirror-main.sh").read_bytes())
+        # Record deploys instead of building. tests/test_deploy.py covers the real script.
+        (self.root / "dev/scripts/deploy.sh").write_text('echo "$1" >> "$DEPLOY_LOG"\n')
+        self.deploy_log = self.root / "deploy.log"
+        self.env["DEPLOY_LOG"] = str(self.deploy_log)
         self.git("-C", "dev", "add", ".")
         self.commit("base")
         for dest in ("source", "public"):
@@ -57,6 +61,7 @@ class MirrorTest(unittest.TestCase):
         self.assertEqual(self.mirror("sync"), 0, self.last_error)
         self.assertEqual(self.mirror("sync"), 0, self.last_error)
         self.assertEqual(self.mirror("mirror-check"), 0, self.last_error)
+        self.assertEqual(self.deploy_log.read_text(), "publish\npublish\n")
         self.assertEqual(self.git("-C", "worker", "branch", "--show-current"), "main")
         self.assertEqual(self.git("-C", "public", "show-ref"),
                          self.git("-C", "source", "rev-parse", "main") + " refs/heads/main")
@@ -70,6 +75,7 @@ class MirrorTest(unittest.TestCase):
         self.git("-C", "dev", "push", "../source", "HEAD:main")
         self.assertNotEqual(self.mirror("sync"), 0)
         self.assertIn("Cannot prove a fast-forward", self.last_error)
+        self.assertFalse(self.deploy_log.exists())
         self.assertEqual(self.git("-C", "public", "show-ref"), before)
 
     def test_retry_after_outage_and_protected_branch(self):
