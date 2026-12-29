@@ -1,66 +1,48 @@
-import { useEffect, useState } from 'react'
-import type { VehicleSnapshot } from './types/vehicle'
-import { vehicleService } from './services/vehicleService'
-import { SAMPLE_LAYOUTS } from './data/grid-layouts'
-import GridContainer from './components/layouts/GridContainer'
-import PanelComponent from './components/panels/Panel'
-import { FuelPanel } from './components/panels/FuelPanel'
-import { OilPanel } from './components/panels/OilPanel'
-import { DoorLockPanel } from './components/panels/DoorLockPanel'
-import { BatteryPanel } from './components/panels/BatteryPanel'
-import { MileagePanel } from './components/panels/MileagePanel'
-import { TemperaturePanel } from './components/panels/TemperaturePanel'
-import { LocationPanel } from './components/panels/LocationPanel'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { Dock, type ViewId } from './components/shell/Dock'
+import { StatusBar } from './components/shell/StatusBar'
+import { SampleNotice } from './components/ui/SampleNotice'
+import { HomelabView } from './components/views/HomelabView'
+import { VanView } from './components/views/VanView'
+import { vanControlService } from './services/vanControlService'
+
+const MapView = lazy(() => import('./components/views/MapView'))
+
+const TITLES: Record<ViewId, string> = { van: 'Fleet 1', homelab: 'Vanlab', map: 'Map' }
+
+function viewFromHash(): ViewId {
+  const id = window.location.hash.slice(1)
+  return id === 'homelab' || id === 'map' ? id : 'van'
+}
 
 export function App() {
-  const [snapshot, setSnapshot] = useState<VehicleSnapshot | null>(null)
+  const [view, setView] = useState(viewFromHash)
 
   useEffect(() => {
-    vehicleService.getSnapshot().then(setSnapshot)
+    const onHashChange = () => setView(viewFromHash())
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
   }, [])
 
-  if (!snapshot) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <span className="text-sm text-gray-400">Loading…</span>
-      </div>
-    )
-  }
-
-  const { status, location } = snapshot
-  const layout = SAMPLE_LAYOUTS[0]
-
-  // Map panel content IDs to actual components
-  const panelContentMap: Record<string, JSX.Element> = {
-    'fuel': <FuelPanel value={status.fuelLevel} />,
-    'oil': <OilPanel value={status.oilLevel} />,
-    'battery': <BatteryPanel value={status.batteryVoltage} />,
-    'door-lock': <DoorLockPanel locked={status.doorLocked} />,
-    'mileage': <MileagePanel value={status.mileage} />,
-    'interiorTemp': <TemperaturePanel label="Interior Temp" value={status.interiorTemp} />,
-    'exteriorTemp': <TemperaturePanel label="Outside Temp" value={status.exteriorTemp} />,
-    'location': <LocationPanel location={location} />
-  }
-
   return (
-    <div className="h-screen overflow-hidden bg-gray-50 flex flex-col">
-      {/* Header */}
-      <header className="bg-white border-b border-gray-200 px-6 py-4 shrink-0">
-        <div className="flex items-center gap-3">
-          <h1 className="text-lg font-semibold text-gray-900">Fleet 1</h1>
-        </div>
-      </header>
-
-      {/* Dashboard — fills remaining viewport height */}
-      <main className="flex-1 flex flex-col gap-4 p-6 min-h-0">
-        <GridContainer layout={layout}>
-          {layout.panels.map(panel => (
-            <PanelComponent key={panel.id} panel={panel}>
-              {panelContentMap[panel.contentId] || <div>Panel content not found</div>}
-            </PanelComponent>
-          ))}
-        </GridContainer>
-      </main>
+    <div className="flex h-dvh flex-col bg-black landscape:flex-row">
+      <Dock active={view} />
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-gray-950">
+        <StatusBar title={TITLES[view]}>
+          {view === 'van' && !vanControlService.connected && (
+            <SampleNotice className="px-3 py-1">These controls do not operate the van yet.</SampleNotice>
+          )}
+        </StatusBar>
+        <main key={view} className="min-h-0 flex-1 overflow-y-auto px-6 pb-6 pt-2">
+          {view === 'van' && <VanView />}
+          {view === 'homelab' && <HomelabView />}
+          {view === 'map' && (
+            <Suspense fallback={<p className="text-gray-400">Loading map…</p>}>
+              <MapView />
+            </Suspense>
+          )}
+        </main>
+      </div>
     </div>
   )
 }

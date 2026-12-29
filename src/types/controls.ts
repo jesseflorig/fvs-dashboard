@@ -1,0 +1,31 @@
+export interface Light {
+  id: string
+  name: string
+  zone: string
+  on: boolean
+  brightness: number // percentage 1–100
+}
+
+export type ClimateMode = 'off' | 'heat' | 'cool'
+
+export interface Climate {
+  mode: ClimateMode
+  targetF: number
+}
+
+export interface VanControls {
+  lights: Light[]
+  climate: Climate
+  doorLocked: boolean
+}
+
+export interface VanControlService {
+  /** False until commands reach real devices. */
+  readonly connected: boolean
+  getState(): VanControls
+  subscribe(listener: () => void): () => void
+  setLight(id: string, change: Partial<Pick<Light, 'on' | 'brightness'>>): void
+  setAllLights(on: boolean): void
+  setClimate(change: Partial<Climate>): void
+  setDoorLocked(locked: boolean): void
+}

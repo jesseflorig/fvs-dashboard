@@ -17,7 +17,9 @@ src/
 ├── services/       # Service layer (vehicleService.ts)
 ├── components/
 │   ├── ui/         # Untitled UI primitives
-│   └── panels/     # Dashboard status panels
+│   ├── shell/      # Dock and status bar
+│   ├── views/      # Van, Homelab and Map
+│   └── panels/     # Map panel
 ├── App.tsx
 └── main.tsx
 specs/              # Feature specs, plans, and research
@@ -29,14 +31,35 @@ dist/               # Build output (static assets)
 ```bash
 npm run dev     # Start dev server
 npm run build   # Build to dist/
-npm run lint    # Lint
+npm test        # Logic tests (Node built-in runner)
+npm run lint    # Not working: eslint is not installed or configured
 ```
+
+## Git Workflow
+
+Gitea is authoritative. GitHub is a public copy of `main`. Treat everything merged to `main`,
+including its full commit history, as public. The workflow matches the `vanlab` repository.
+
+1. Branch from current `main` as `NNN-short-description`. Commit only on feature branches.
+2. Review every outgoing commit for secrets and private data.
+3. With approval, `make pr` pushes the branch to Gitea and opens a PR there.
+4. With merge and publication approval, `make merge` merges the reviewed branch on Gitea and
+   runs `make sync`. After a web merge, run `make sync` yourself.
+5. `make sync` needs a clean worktree. It switches to `main`, fast-forwards from Gitea and
+   publishes that commit to GitHub. If GitHub is unreachable, run it again later.
+6. `make mirror-check` compares local, Gitea and GitHub `main` without changing anything.
+7. Delete merged local branches with `git branch -d`. Ask before deleting remote branches.
+
+Never bypass hooks, force-push or push feature branches to GitHub. If the two `main` branches
+diverge, inspect the extra commits instead of forcing a sync.
+
+Workflow tests: `python3 -m unittest tests.test_git_workflow`
 
 ## Code Style
 
 - TypeScript strict mode — no `any` without explicit justification comment
 - All data shapes defined in `src/types/` before implementation
-- Components call `vehicleService.getSnapshot()` — never import fixtures directly
+- Components read data through `src/services/` — never import fixtures directly
 - Follow Untitled UI design tokens (color, spacing, typography) for all UI
 
 ## Recent Changes

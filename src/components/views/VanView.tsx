@@ -1,0 +1,111 @@
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import type { ClimateMode } from '../../types/controls'
+import type { VehicleSnapshot } from '../../types/vehicle'
+import { TARGET_MAX_F, TARGET_MIN_F, vanControlService } from '../../services/vanControlService'
+import { THRESHOLDS, vehicleService } from '../../services/vehicleService'
+import { Card } from '../ui/Card'
+import { Icon } from '../ui/Icon'
+import { LightTile } from '../ui/LightTile'
+import { Stat } from '../ui/Stat'
+
+const MODES: { id: ClimateMode; label: string }[] = [
+  { id: 'off', label: 'Off' },
+  { id: 'heat', label: 'Heat' },
+  { id: 'cool', label: 'Cool' },
+]
+
+const BUTTON = 'min-h-11 cursor-pointer rounded-full bg-gray-800 font-medium text-white hover:bg-gray-700 disabled:opacity-30'
+
+function show(value: number | null, format: (value: number) => string): string {
+  return value === null ? 'No data' : format(value)
+}
+
+const fahrenheit = (celsius: number) => `${Math.round((celsius * 9) / 5 + 32)}°F`
+
+function VehicleStats({ status }: { status: VehicleSnapshot['status'] }) {
+  const { fuelLevel, batteryVoltage, oilLevel } = status
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+      <Stat label="Battery" value={show(batteryVoltage, v => `${v.toFixed(1)} V`)}
+        warning={batteryVoltage !== null && batteryVoltage < THRESHOLDS.batteryWarningBelow} />
+      <Stat label="Fuel" value={show(fuelLevel, v => `${v}%`)}
+        warning={fuelLevel !== null && fuelLevel < THRESHOLDS.fuelWarningBelow} />
+      <Stat label="Oil" value={oilLevel ?? 'No data'} warning={oilLevel === 'Low' || oilLevel === 'Check'} />
+      <Stat label="Inside" value={show(status.interiorTemp, fahrenheit)} />
+      <Stat label="Outside" value={show(status.exteriorTemp, fahrenheit)} />
+      <Stat label="Mileage" value={show(status.mileage, v => `${v.toLocaleString()} mi`)} />
+    </div>
+  )
+}
+
+export function VanView() {
+  const { lights, climate, doorLocked } = useSyncExternalStore(vanControlService.subscribe, vanControlService.getState)
+  const [vehicle, setVehicle] = useState<VehicleSnapshot | null>(null)
+  const anyOn = lights.some(light => light.on)
+
+  useEffect(() => {
+    vehicleService.getSnapshot().then(setVehicle)
+  }, [])
+
+  return (
+    <div className="space-y-4">
+      {vehicle && <VehicleStats status={vehicle.status} />}
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card
+          title="Lights"
+          className="lg:col-span-2"
+          action={
+            <button type="button" className={`${BUTTON} px-5`} onClick={() => vanControlService.setAllLights(!anyOn)}>
+              {anyOn ? 'All off' : 'All on'}
+            </button>
+          }
+        >
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {lights.map(light => (
+              <LightTile
+                key={light.id}
+                light={light}
+                onToggle={() => vanControlService.setLight(light.id, { on: !light.on })}
+                onBrightness={brightness => vanControlService.setLight(light.id, { brightness })}
+              />
+            ))}
+          </div>
+        </Card>
+        <div className="grid content-start gap-4 sm:grid-cols-2 lg:grid-cols-1 lg:grid-rows-[1fr_auto] lg:content-stretch">
+          <Card title="Climate">
+            <div className="flex flex-1 items-center justify-between">
+              <button type="button" aria-label="Lower temperature" className={`${BUTTON} size-14 text-2xl`}
+                disabled={climate.mode === 'off' || climate.targetF <= TARGET_MIN_F}
+                onClick={() => vanControlService.setClimate({ targetF: climate.targetF - 1 })}>−</button>
+              <output className="text-5xl font-semibold text-white">
+                {climate.mode === 'off' ? 'Off' : `${climate.targetF}°`}
+              </output>
+              <button type="button" aria-label="Raise temperature" className={`${BUTTON} size-14 text-2xl`}
+                disabled={climate.mode === 'off' || climate.targetF >= TARGET_MAX_F}
+                onClick={() => vanControlService.setClimate({ targetF: climate.targetF + 1 })}>+</button>
+            </div>
+            <div role="group" aria-label="Climate mode" className="mt-5 grid grid-cols-3 rounded-full bg-gray-800 p-1">
+              {MODES.map(({ id, label }) => (
+                <button key={id} type="button" aria-pressed={climate.mode === id}
+                  onClick={() => vanControlService.setClimate({ mode: id })}
+                  className={`min-h-11 cursor-pointer rounded-full font-medium ${climate.mode === id ? 'bg-white text-gray-900' : 'text-gray-300'}`}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </Card>
+          <Card title="Door">
+            <button type="button" onClick={() => vanControlService.setDoorLocked(!doorLocked)}
+              className={`flex min-h-16 w-full cursor-pointer items-center gap-4 rounded-2xl px-5 text-left ${
+                doorLocked ? 'bg-gray-800 text-white' : 'bg-warning-100 text-gray-900'
+              }`}>
+              <Icon name={doorLocked ? 'locked' : 'unlocked'} className="size-7" />
+              <span className="flex-1 text-lg font-semibold">{doorLocked ? 'Locked' : 'Unlocked'}</span>
+              <span className="text-sm">{doorLocked ? 'Unlock' : 'Lock'}</span>
+            </button>
+          </Card>
+        </div>
+      </div>
+    </div>
+  )
+}

@@ -1,0 +1,91 @@
+import assert from 'node:assert/strict'
+import { afterEach, test } from 'node:test'
+import { buildSnapshot, homelabService, type HomelabResults } from '../src/services/homelabService.ts'
+
+const sample = (metric: Record<string, string>, value: string) => ({
+  metric,
+  value: [0, value] as [number, string],
+})
+
+const results = (overrides: Partial<HomelabResults> = {}): HomelabResults => ({
+  ready: [sample({ node: 'node2' }, '0'), sample({ node: 'node1' }, '1')],
+  cpu: [sample({ nodename: 'node1' }, '0.25')],
+  memory: [sample({ nodename: 'node1' }, 'NaN')],
+  disk: [],
+  alerts: [sample({ alertname: 'Watchdog', severity: 'none' }, '1')],
+  frigate: [sample({ job: 'nvr-node-exporter' }, '1')],
+  firewallExporter: [sample({ job: 'opnsense-exporter' }, '1')],
+  firewallDevices: [sample({ ip: '10.1.10.10' }, '1'), sample({ ip: '10.1.10.11' }, '1')],
+  ...overrides,
+})
+
+const realFetch = globalThis.fetch
+afterEach(() => {
+  globalThis.fetch = realFetch
+})
+
+test('sorts nodes and keeps missing readings as null', () => {
+  const { nodes } = buildSnapshot(results(), 0)
+  assert.deepEqual(nodes, [
+    { name: 'node1', ready: true, cpu: 0.25, memory: null, disk: null },
+    { name: 'node2', ready: false, cpu: null, memory: null, disk: null },
+  ])
+})
+
+test('treats Watchdog as a health signal, not an alert', () => {
+  const healthy = buildSnapshot(results(), 0)
+  assert.equal(healthy.watchdogFiring, true)
+  assert.deepEqual(healthy.alerts, [])
+
+  const silent = buildSnapshot(results({ alerts: [] }), 0)
+  assert.equal(silent.watchdogFiring, false)
+})
+
+const online = (overrides: Partial<HomelabResults> = {}) =>
+  Object.fromEntries(buildSnapshot(results(overrides), 0).computers.map(c => [c.name, c.online]))
+
+test('reports edge, opnsense and nvr as online', () => {
+  assert.deepEqual(online(), { edge: true, opnsense: true, nvr: true })
+})
+
+test('reports each computer as offline', () => {
+  assert.equal(online({ frigate: [sample({}, '0')] }).nvr, false)
+  assert.equal(online({ firewallDevices: [sample({ ip: '10.1.10.11' }, '1')] }).edge, false)
+  // Without the firewall there is no way to tell whether edge is online.
+  assert.deepEqual(online({ firewallDevices: [] }), { edge: null, opnsense: false, nvr: true })
+})
+
+test('reports usage for computers that have it and null for the rest', () => {
+  const { computers } = buildSnapshot(
+    results({
+      cpu: [sample({ nodename: 'nvr' }, '0.12')],
+      memory: [sample({ nodename: 'nvr' }, '0.08')],
+      disk: [sample({ nodename: 'nvr' }, '0.13')],
+    }),
+    0,
+  )
+  const none = { cpu: null, memory: null, disk: null }
+  assert.deepEqual(computers, [
+    { name: 'edge', online: true, ...none },
+    { name: 'opnsense', online: true, ...none },
+    { name: 'nvr', online: true, cpu: 0.12, memory: 0.08, disk: 0.13 },
+  ])
+})
+
+test('reports missing monitoring as unknown, not online or offline', () => {
+  const unknown = { edge: null, opnsense: null, nvr: null }
+  assert.deepEqual(online({ frigate: [], firewallExporter: [], firewallDevices: [] }), unknown)
+  assert.equal(online({ firewallExporter: [sample({}, '0')] }).opnsense, null)
+})
+
+test('rejects an empty node list instead of reporting health', () => {
+  assert.throws(() => buildSnapshot(results({ ready: [] }), 0), /no node data/)
+})
+
+test('rejects HTTP and query errors', async () => {
+  globalThis.fetch = async () => new Response('', { status: 503 })
+  await assert.rejects(homelabService.getSnapshot(), /HTTP 503/)
+
+  globalThis.fetch = async () => Response.json({ status: 'error', error: 'bad query' })
+  await assert.rejects(homelabService.getSnapshot(), /bad query/)
+})
