@@ -84,7 +84,7 @@ export function PlacesPanel({
       ) : (
         <>
           <button type="button" onClick={onStartAdding} className={BUTTON}>Add a place</button>
-          <p className="text-xs text-gray-300">Saved in this browser only. Distances are straight lines.</p>
+          <p className="text-xs text-gray-300">You can also press and hold the map. Places are saved in this browser only, and distances are straight lines.</p>
         </>
       )}
     </section>

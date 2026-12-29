@@ -1,6 +1,6 @@
 import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import Map, {
-  Layer, Marker, ScaleControl, type LayerProps, type MapLayerMouseEvent, type MapRef,
+  Layer, Marker, ScaleControl, type LayerProps, type LngLat, type MapRef,
 } from 'react-map-gl/maplibre'
 import type { Coordinates } from '../../types/map'
 import type { VehicleLocation } from '../../types/vehicle'
@@ -10,6 +10,7 @@ import { Card } from '../ui/Card'
 import { Icon } from '../ui/Icon'
 import { PlacesPanel } from './PlacesPanel'
 import { SunPanel } from './SunPanel'
+import { useLongPress } from './useLongPress'
 
 const MAP_STYLE = 'https://tiles.openfreemap.org/styles/fiord'
 const ZOOM = 16
@@ -179,11 +180,17 @@ function VanMap({ location }: { location: VehicleLocation }) {
     setShowPlaces(!showPlaces)
   }
 
-  function pickSpot({ lngLat }: MapLayerMouseEvent) {
-    if (!adding) return
-    const { lat, lng } = lngLat.wrap()
+  function draftAt(spot: LngLat) {
+    const { lat, lng } = spot.wrap()
     setDraft({ latitude: lat, longitude: lng })
   }
+
+  const longPress = useLongPress((x, y) => {
+    if (!map.current) return
+    setShowPlaces(true)
+    setAdding(true)
+    draftAt(map.current.unproject([x, y]))
+  })
 
   function savePlace(name: string) {
     if (draft) placesService.add(name, draft)
@@ -192,41 +199,43 @@ function VanMap({ location }: { location: VehicleLocation }) {
 
   return (
     <div className="relative min-h-0 flex-1 overflow-hidden rounded-2xl">
-      <Map
-        ref={map}
-        initialViewState={{
-          longitude: location.longitude,
-          latitude: location.latitude,
-          zoom: ZOOM,
-        }}
-        style={{ width: '100%', height: '100%' }}
-        mapStyle={MAP_STYLE}
-        attributionControl={false}
-        cursor={adding ? 'crosshair' : undefined}
-        onClick={pickSpot}
-        onRotate={event => setBearing(event.viewState.bearing)}
-        onPitch={event => setPitch(event.viewState.pitch)}
-      >
-        {tilted && <Layer {...BUILDINGS} />}
-        <ScaleControl
-          unit="imperial"
-          position="bottom-left"
-          style={{ background: 'rgb(16 24 40 / 0.6)', borderColor: 'white', color: 'white' }}
-        />
-        {places.map(place => (
-          <Marker key={place.id} longitude={place.longitude} latitude={place.latitude} anchor="bottom">
-            <PlacePin name={place.name} />
+      <div className="h-full" {...longPress}>
+        <Map
+          ref={map}
+          initialViewState={{
+            longitude: location.longitude,
+            latitude: location.latitude,
+            zoom: ZOOM,
+          }}
+          style={{ width: '100%', height: '100%' }}
+          mapStyle={MAP_STYLE}
+          attributionControl={false}
+          cursor={adding ? 'crosshair' : undefined}
+          onClick={event => adding && draftAt(event.lngLat)}
+          onRotate={event => setBearing(event.viewState.bearing)}
+          onPitch={event => setPitch(event.viewState.pitch)}
+        >
+          {tilted && <Layer {...BUILDINGS} />}
+          <ScaleControl
+            unit="imperial"
+            position="bottom-left"
+            style={{ background: 'rgb(16 24 40 / 0.6)', borderColor: 'white', color: 'white' }}
+          />
+          {places.map(place => (
+            <Marker key={place.id} longitude={place.longitude} latitude={place.latitude} anchor="bottom">
+              <PlacePin name={place.name} />
+            </Marker>
+          ))}
+          {draft && (
+            <Marker longitude={draft.longitude} latitude={draft.latitude} anchor="bottom">
+              <PlacePin name="New place" />
+            </Marker>
+          )}
+          <Marker longitude={location.longitude} latitude={location.latitude} anchor="bottom">
+            <VanPin />
           </Marker>
-        ))}
-        {draft && (
-          <Marker longitude={draft.longitude} latitude={draft.latitude} anchor="bottom">
-            <PlacePin name="New place" />
-          </Marker>
-        )}
-        <Marker longitude={location.longitude} latitude={location.latitude} anchor="bottom">
-          <VanPin />
-        </Marker>
-      </Map>
+        </Map>
+      </div>
       {/* The gaps between the panels let touches through to the map. */}
       <div className="pointer-events-none absolute inset-3 flex flex-col-reverse items-start justify-end gap-3 *:pointer-events-auto sm:flex-row sm:justify-between">
         {/* Phones have room for the sun or the places, not both. */}
