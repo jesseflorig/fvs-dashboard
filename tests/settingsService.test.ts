@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { createSettingsService } from '../src/services/settingsService.ts'
+
+function fakeStorage(initial: string | null = null): Storage {
+  let value = initial
+  return {
+    getItem: () => value,
+    setItem: (_key: string, next: string) => { value = next },
+  } as unknown as Storage
+}
+
+test('nav bar starts at the bottom', () => {
+  assert.equal(createSettingsService(() => fakeStorage()).getState().navPosition, 'bottom')
+})
+
+test('remembers the chosen position and notifies until unsubscribed', () => {
+  const storage = fakeStorage()
+  const service = createSettingsService(() => storage)
+  let calls = 0
+  const unsubscribe = service.subscribe(() => calls++)
+  service.setNavPosition('left')
+  unsubscribe()
+  service.setNavPosition('right')
+  assert.equal(calls, 1)
+  assert.equal(createSettingsService(() => storage).getState().navPosition, 'right')
+})
+
+test('falls back to the bottom when the saved value is unusable', () => {
+  for (const saved of ['not json', 'null', '{"navPosition":"middle"}']) {
+    assert.equal(createSettingsService(() => fakeStorage(saved)).getState().navPosition, 'bottom')
+  }
+})
+
+test('still works when the browser blocks storage', () => {
+  const service = createSettingsService(() => { throw new Error('blocked') })
+  service.setNavPosition('top')
+  assert.equal(service.getState().navPosition, 'top')
+})

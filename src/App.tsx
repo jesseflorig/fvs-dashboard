@@ -1,23 +1,41 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react'
 import { Dock, type ViewId } from './components/shell/Dock'
 import { StatusBar } from './components/shell/StatusBar'
 import { SampleNotice } from './components/ui/SampleNotice'
 import { CamerasView } from './components/views/CamerasView'
 import { HomelabView } from './components/views/HomelabView'
+import { SettingsView } from './components/views/SettingsView'
 import { VanView } from './components/views/VanView'
+import { settingsService } from './services/settingsService'
 import { vanControlService } from './services/vanControlService'
+import type { NavPosition } from './types/settings'
 
 const MapView = lazy(() => import('./components/views/MapView'))
 
-const TITLES: Record<ViewId, string> = { van: 'Fleet 1', homelab: 'Vanlab', cameras: 'Cameras', map: 'Map' }
+const TITLES: Record<ViewId, string> = {
+  van: 'Fleet 1',
+  homelab: 'Vanlab',
+  cameras: 'Cameras',
+  map: 'Map',
+  settings: 'Settings',
+}
+
+// The dock comes first in the page, so these place it on each side.
+const LAYOUTS: Record<NavPosition, string> = {
+  left: 'flex-row',
+  right: 'flex-row-reverse',
+  top: 'flex-col',
+  bottom: 'flex-col-reverse',
+}
 
 function viewFromHash(): ViewId {
   const id = window.location.hash.slice(1)
-  return id === 'homelab' || id === 'cameras' || id === 'map' ? id : 'van'
+  return Object.keys(TITLES).includes(id) ? (id as ViewId) : 'van'
 }
 
 export function App() {
   const [view, setView] = useState(viewFromHash)
+  const { navPosition } = useSyncExternalStore(settingsService.subscribe, settingsService.getState)
 
   useEffect(() => {
     const onHashChange = () => setView(viewFromHash())
@@ -26,8 +44,8 @@ export function App() {
   }, [])
 
   return (
-    <div className="flex h-dvh flex-col bg-black landscape:flex-row">
-      <Dock active={view} />
+    <div className={`flex h-dvh bg-black ${LAYOUTS[navPosition]}`}>
+      <Dock active={view} position={navPosition} />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-gray-950">
         <StatusBar title={TITLES[view]}>
           {view === 'van' && !vanControlService.connected && (
@@ -44,6 +62,7 @@ export function App() {
               <MapView />
             </Suspense>
           )}
+          {view === 'settings' && <SettingsView />}
         </main>
       </div>
     </div>

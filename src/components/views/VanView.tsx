@@ -6,6 +6,7 @@ import { THRESHOLDS, vehicleService } from '../../services/vehicleService'
 import { Card } from '../ui/Card'
 import { Icon } from '../ui/Icon'
 import { LightTile } from '../ui/LightTile'
+import { SegmentedControl } from '../ui/SegmentedControl'
 import { Stat } from '../ui/Stat'
 
 const MODES: { id: ClimateMode; label: string }[] = [
@@ -84,15 +85,13 @@ export function VanView() {
                 disabled={climate.mode === 'off' || climate.targetF >= TARGET_MAX_F}
                 onClick={() => vanControlService.setClimate({ targetF: climate.targetF + 1 })}>+</button>
             </div>
-            <div role="group" aria-label="Climate mode" className="mt-5 grid grid-cols-3 rounded-full bg-gray-800 p-1">
-              {MODES.map(({ id, label }) => (
-                <button key={id} type="button" aria-pressed={climate.mode === id}
-                  onClick={() => vanControlService.setClimate({ mode: id })}
-                  className={`min-h-11 cursor-pointer rounded-full font-medium ${climate.mode === id ? 'bg-white text-gray-900' : 'text-gray-300'}`}>
-                  {label}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl
+              label="Climate mode"
+              options={MODES}
+              value={climate.mode}
+              onChange={mode => vanControlService.setClimate({ mode })}
+              className="mt-5"
+            />
           </Card>
           <Card title="Door">
             <button type="button" onClick={() => vanControlService.setDoorLocked(!doorLocked)}
