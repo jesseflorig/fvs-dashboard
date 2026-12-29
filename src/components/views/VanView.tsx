@@ -1,11 +1,11 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import type { ClimateMode } from '../../types/controls'
-import type { VehicleSnapshot } from '../../types/vehicle'
+import type { Forecast, VehicleSnapshot } from '../../types/vehicle'
 import { presenceService } from '../../services/presenceService'
 import { TARGET_MAX_F, TARGET_MIN_F, vanControlService } from '../../services/vanControlService'
 import { THRESHOLDS, vehicleService } from '../../services/vehicleService'
 import { Card } from '../ui/Card'
-import { Icon } from '../ui/Icon'
+import { Icon, type IconName } from '../ui/Icon'
 import { LightTile } from '../ui/LightTile'
 import { PersonCard } from '../ui/PersonCard'
 import { SegmentedControl } from '../ui/SegmentedControl'
@@ -35,6 +35,26 @@ function ClimateStatus({ mode }: { mode: ClimateMode }) {
   )
 }
 
+const FORECASTS: Record<Forecast, { icon: IconName; label: string; color: string }> = {
+  clear: { icon: 'sun', label: 'Clear', color: 'text-warning-300' },
+  'partly-cloudy': { icon: 'cloudSun', label: 'Partly cloudy', color: 'text-warning-300' },
+  cloudy: { icon: 'cloud', label: 'Cloudy', color: 'text-gray-300' },
+  fog: { icon: 'fog', label: 'Fog', color: 'text-gray-300' },
+  rain: { icon: 'rain', label: 'Rain', color: 'text-primary-100' },
+  storm: { icon: 'storm', label: 'Thunderstorms', color: 'text-warning-300' },
+  snow: { icon: 'snow', label: 'Snow', color: 'text-white' },
+}
+
+function ForecastIcon({ forecast }: { forecast: Forecast }) {
+  const { icon, label, color } = FORECASTS[forecast]
+  return (
+    <span title={`Forecast: ${label}`} className={`block ${color}`}>
+      <Icon name={icon} className="size-7" />
+      <span className="sr-only">Forecast: {label}</span>
+    </span>
+  )
+}
+
 const BUTTON = 'min-h-11 cursor-pointer rounded-full glass-tile font-medium text-white hover:bg-white/15 disabled:opacity-30'
 
 function show(value: number | null, format: (value: number) => string): string {
@@ -53,7 +73,8 @@ function VehicleStats({ status }: { status: VehicleSnapshot['status'] }) {
         warning={fuelLevel !== null && fuelLevel < THRESHOLDS.fuelWarningBelow} />
       <Stat icon="droplet" label="Oil" value={oilLevel ?? 'No data'} warning={oilLevel === 'Low' || oilLevel === 'Check'} />
       <Stat icon="thermometer" label="Inside" value={show(status.interiorTemp, fahrenheit)} />
-      <Stat icon="sun" label="Outside" value={show(status.exteriorTemp, fahrenheit)} />
+      <Stat icon="thermometer" label="Outside" value={show(status.exteriorTemp, fahrenheit)}
+        detail={status.forecast && <ForecastIcon forecast={status.forecast} />} />
       <Stat icon="gauge" label="Mileage" value={show(status.mileage, v => `${v.toLocaleString()} mi`)} />
     </div>
   )
