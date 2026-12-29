@@ -15,11 +15,11 @@ const MODES: { id: ClimateMode; label: string }[] = [
   { id: 'cool', label: 'Cool' },
 ]
 
-// Heat rises from the bottom in error-500. Cold air falls from the top in primary-300.
+// Heat rises from the bottom in error-500. Cold air falls from the top in Untitled UI cyan-400.
 const CLIMATE_TINTS: Record<ClimateMode, string> = {
   off: '',
-  heat: '[--glass-tint:linear-gradient(to_top,rgb(240_68_56/0.3),transparent_75%)]',
-  cool: '[--glass-tint:linear-gradient(to_bottom,rgb(132_173_255/0.4),transparent_75%)]',
+  heat: '[--glass-tint:linear-gradient(to_top,rgb(240_68_56/0.55),transparent_75%)]',
+  cool: '[--glass-tint:linear-gradient(to_bottom,rgb(34_204_238/0.4),transparent_75%)]',
 }
 
 const BUTTON = 'min-h-11 cursor-pointer rounded-full glass-tile font-medium text-white hover:bg-white/15 disabled:opacity-30'
