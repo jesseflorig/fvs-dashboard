@@ -14,8 +14,7 @@ import { useLongPress } from './useLongPress'
 
 const MAP_STYLE = 'https://tiles.openfreemap.org/styles/fiord'
 const ZOOM = 16
-const TILT = 60 // degrees
-const COMPASS_TILT = 45
+const TILT = 45 // degrees
 
 // Heights come with the map data already loaded for MAP_STYLE.
 const BUILDINGS: LayerProps = {
@@ -72,7 +71,7 @@ function MapButton({ label, pressed, onClick, children }: MapButtonProps) {
       aria-label={label}
       aria-pressed={pressed}
       onClick={onClick}
-      className={`flex size-11 cursor-pointer items-center justify-center rounded-full font-semibold sm:size-12 text-white glass hover:bg-gray-700 ${
+      className={`flex size-11 cursor-pointer items-center justify-center rounded-full sm:size-12 text-white glass hover:bg-gray-700 ${
         pressed ? 'bg-primary-600!' : ''
       }`}
     >
@@ -158,7 +157,6 @@ function VanMap({ location }: { location: VehicleLocation }) {
   const places = useSyncExternalStore(placesService.subscribe, placesService.getState)
   const [bearing, setBearing] = useState(0)
   const [pitch, setPitch] = useState(0)
-  const tilted = pitch > 0
   const level = Math.round(bearing) === 0 && Math.round(pitch) === 0 // north up and flat
   const [showPlaces, setShowPlaces] = useState(false)
   const [adding, setAdding] = useState(false)
@@ -166,10 +164,6 @@ function VanMap({ location }: { location: VehicleLocation }) {
 
   function flyTo({ latitude, longitude }: Coordinates) {
     map.current?.flyTo({ center: [longitude, latitude], zoom: ZOOM })
-  }
-
-  function toggleTilt() {
-    map.current?.easeTo({ pitch: tilted ? 0 : TILT })
   }
 
   function stopAdding() {
@@ -217,7 +211,7 @@ function VanMap({ location }: { location: VehicleLocation }) {
           onRotate={event => setBearing(event.viewState.bearing)}
           onPitch={event => setPitch(event.viewState.pitch)}
         >
-          {tilted && <Layer {...BUILDINGS} />}
+          {pitch > 0 && <Layer {...BUILDINGS} />}
           <ScaleControl
             unit="imperial"
             position="bottom-left"
@@ -264,11 +258,10 @@ function VanMap({ location }: { location: VehicleLocation }) {
             </MapButton>
             <MapButton
               label={`${level ? 'Tilt the map' : 'Reset rotation and tilt'}. Facing ${compassPoint((bearing + 360) % 360)}, tilted ${Math.round(pitch)}°`}
-              onClick={() => map.current?.easeTo({ bearing: 0, pitch: level ? COMPASS_TILT : 0 })}
+              onClick={() => map.current?.easeTo({ bearing: 0, pitch: level ? TILT : 0 })}
             >
               <CompassDial bearing={bearing} pitch={pitch} />
             </MapButton>
-            <MapButton label="3D buildings" pressed={tilted} onClick={toggleTilt}>3D</MapButton>
             <MapButton label="Saved places" pressed={showPlaces} onClick={togglePlaces}>
               <Icon name="pin" />
             </MapButton>
