@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { CityBrief } from '../../types/city'
+import type { CityBrief, CityDetails } from '../../types/city'
 import { cityService } from '../../services/cityService'
 import { Card } from '../ui/Card'
 import { Icon } from '../ui/Icon'
@@ -38,18 +38,20 @@ function useLookup<T>(key: string, lookup: (key: string) => Promise<T>): Result<
   return result
 }
 
-/** Extra to the brief, so it stays hidden while loading or when Wikidata can't be reached. */
-function Facts({ wikidataId }: { wikidataId: string }) {
-  const result = useLookup(wikidataId, cityService.getFacts)
-  if (result.status !== 'ready') return null
-
-  const { population, elevationFeet } = result.data
+function Facts({ details }: { details: CityDetails }) {
+  const { county, population, areaSqMi, elevationFeet, foundedYear } = details
   const rows: [string, string][] = []
+  if (county) rows.push(['County', county.replace(/ County$/, '')])
   if (population) {
     const year = population.year === null ? '' : ` (${population.year})`
     rows.push(['Population', population.count.toLocaleString() + year])
   }
+  if (areaSqMi) {
+    rows.push(['Area', `${areaSqMi.toLocaleString([], { maximumFractionDigits: areaSqMi < 10 ? 1 : 0 })} sq mi`])
+    if (population) rows.push(['Density', `${Math.round(population.count / areaSqMi).toLocaleString()} / sq mi`])
+  }
   if (elevationFeet !== null) rows.push(['Elevation', `${elevationFeet.toLocaleString()} ft`])
+  if (foundedYear !== null) rows.push(['Founded', String(foundedYear)])
   if (rows.length === 0) return null
 
   return (
@@ -64,27 +66,82 @@ function Facts({ wikidataId }: { wikidataId: string }) {
   )
 }
 
-function Brief({ brief }: { brief: CityBrief }) {
+function Nearby({ title }: { title: string }) {
+  const result = useLookup(title, cityService.getNearby)
+  if (result.status !== 'ready' || result.data.length === 0) return null
+
+  return (
+    <div>
+      <h3 className="mb-1 font-semibold text-white">Nearby</h3>
+      <ul className="space-y-2">
+        {result.data.map(place => (
+          <li key={place.url}>
+            <a href={place.url} target="_blank" rel="noreferrer" className="block hover:text-white">
+              <span className="font-medium text-gray-200">{place.title}</span>
+              <span className="block text-xs">{place.description}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function ExternalLink({ href, title, children }: { href: string; title?: string; children: string }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      title={title}
+      className="inline-flex items-center gap-1 text-xs hover:text-white"
+    >
+      {children}
+      <Icon name="external" className="size-3.5" />
+      <span className="sr-only">(opens in a new tab)</span>
+    </a>
+  )
+}
+
+function Photo({ brief, bannerUrl }: { brief: CityBrief; bannerUrl: string | null }) {
+  const url = bannerUrl ?? brief.imageUrl
+  if (!url) return null
+  return (
+    <img
+      src={url}
+      alt=""
+      className={`w-full rounded-2xl bg-gray-800 object-cover ${bannerUrl ? 'aspect-5/2' : 'aspect-video'}`}
+    />
+  )
+}
+
+/** Everything but the text is extra, so it stays hidden when it can't be loaded. */
+function Brief({ brief, details }: { brief: CityBrief; details: CityDetails | null }) {
   return (
     <>
-      {brief.imageUrl && (
-        <img src={brief.imageUrl} alt="" className="aspect-video w-full rounded-2xl bg-gray-800 object-cover" />
-      )}
-      {brief.wikidataId && <Facts wikidataId={brief.wikidataId} />}
+      <Photo brief={brief} bannerUrl={details?.bannerUrl ?? null} />
+      {details && <Facts details={details} />}
       <p className="leading-relaxed text-gray-200">{brief.summary}</p>
-      <a
-        href={brief.url}
-        target="_blank"
-        rel="noreferrer"
-        title={`“${brief.title}” on Wikipedia. Text is licensed under CC BY-SA 4.0.`}
-        className="inline-flex items-center gap-1 text-xs hover:text-white"
-      >
-        Wikipedia
-        <Icon name="external" className="size-3.5" />
-        <span className="sr-only">(opens in a new tab)</span>
-      </a>
+      <Nearby title={brief.title} />
+      <div className="flex flex-wrap gap-x-4 gap-y-2">
+        <ExternalLink
+          href={brief.url}
+          title={`“${brief.title}” on Wikipedia. Text is licensed under CC BY-SA 4.0.`}
+        >
+          Wikipedia
+        </ExternalLink>
+        {details?.travelGuideUrl && <ExternalLink href={details.travelGuideUrl}>Wikivoyage</ExternalLink>}
+        {details?.websiteUrl && <ExternalLink href={details.websiteUrl}>City website</ExternalLink>}
+      </div>
     </>
   )
+}
+
+function DetailedBrief({ brief, wikidataId }: { brief: CityBrief; wikidataId: string }) {
+  const result = useLookup(wikidataId, cityService.getDetails)
+  // Waiting avoids swapping one photo for another.
+  if (result.status === 'loading') return <p className="px-1">Loading…</p>
+  return <Brief brief={brief} details={result.status === 'ready' ? result.data : null} />
 }
 
 export function CityPanel({ city }: { city: string }) {
@@ -98,7 +155,9 @@ export function CityPanel({ city }: { city: string }) {
           <p role="alert" className="px-1">Can’t reach Wikipedia. Retrying every 30 seconds.</p>
         )}
         {result.status === 'ready' &&
-          (result.data ? <Brief brief={result.data} /> : <p className="px-1">No Wikipedia article found.</p>)}
+          (result.data ? (result.data.wikidataId
+            ? <DetailedBrief brief={result.data} wikidataId={result.data.wikidataId} />
+            : <Brief brief={result.data} details={null} />) : <p className="px-1">No Wikipedia article found.</p>)}
       </div>
     </Card>
   )

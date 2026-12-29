@@ -6,8 +6,20 @@ export interface CityBrief {
   wikidataId: string | null
 }
 
-/** Each figure is null when Wikidata does not have it. */
-export interface CityFacts {
+/** Each value is null when Wikidata does not have it. */
+export interface CityDetails {
+  county: string | null
   population: { count: number; year: number | null } | null
+  areaSqMi: number | null
   elevationFeet: number | null
+  foundedYear: number | null
+  websiteUrl: string | null
+  travelGuideUrl: string | null
+  bannerUrl: string | null
+}
+
+export interface NearbyPlace {
+  title: string
+  description: string
+  url: string
 }

@@ -1,7 +1,9 @@
-import type { CityBrief, CityFacts } from '../types/city'
+import type { CityBrief, CityDetails, NearbyPlace } from '../types/city'
 
 const SUMMARY_URL = 'https://en.wikipedia.org/api/rest_v1/page/summary/'
-const CLAIMS_URL = 'https://www.wikidata.org/w/api.php?action=wbgetclaims&format=json&origin=*'
+const WIKIDATA_URL = 'https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*'
+const SEARCH_URL = 'https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*'
+const BANNER_URL = 'https://commons.wikimedia.org/wiki/Special:FilePath/'
 const TIMEOUT_MS = 8000
 
 interface WikipediaSummary {
@@ -15,38 +17,90 @@ interface WikipediaSummary {
 
 interface Claim {
   rank: 'preferred' | 'normal' | 'deprecated'
-  mainsnak: { datavalue?: { value: { amount: string; unit: string } } }
+  mainsnak: { datavalue?: { value: unknown } }
   qualifiers?: { P585?: { datavalue?: { value: { time: string } } }[] }
 }
 
-const POPULATION = 'P1082'
-const ELEVATION = 'P2044'
+interface Entity {
+  claims?: Record<string, Claim[]>
+  sitelinks?: Record<string, { title: string }>
+  labels?: { en?: { value: string } }
+}
+
+interface SearchPage {
+  index: number
+  title: string
+  description?: string
+  fullurl: string
+}
+
+const PROPERTY = {
+  county: 'P131',
+  population: 'P1082',
+  area: 'P2046',
+  elevation: 'P2044',
+  founded: 'P571',
+  website: 'P856',
+  banner: 'P948',
+}
 const FEET_PER_UNIT: Record<string, number> = { Q11573: 3.28084, Q3710: 1 } // metres and feet
+const SQ_MI_PER_UNIT: Record<string, number> = { Q712226: 0.386102, Q232291: 1 } // square km and miles
+
+const NEARBY_LIMIT = 5
+const NEARBY_RADIUS = '15km'
+// The search also finds agencies, schools and news events, so keep what sounds like a place to visit.
+const WORTH_A_VISIT =
+  /\b(museum|memorial|monument|park|trail|arch|canyon|rock formation|mountains?|summit|butte|dome|cave|lava tube|lake|reservoir|river|waterfall|beach|gardens?|zoo|aquarium|theat(er|re)|amphitheat(er|re)|cultural center|cemetery|lighthouse|ferris wheel|brewery|historic (site|district)|observatory|hot springs?|ghost town)\b/i
+const NOT_A_VISIT =
+  /\b(shooting|attack|killing|murder|assassination|crash|collision|disaster|proposed|construction|former|defunct|demolished|closed|school|college|company|agency)\b|\d{4}\s?[–-]\s?\d{4}/i
 
 const cache = new Map<string, CityBrief | null>()
-const factsCache = new Map<string, CityFacts>()
+const detailsCache = new Map<string, CityDetails>()
+const nearbyCache = new Map<string, NearbyPlace[]>()
+
+async function getJson<T>(url: string, site: string): Promise<T> {
+  const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) })
+  if (!response.ok) throw new Error(`${site} returned HTTP ${response.status}`)
+  const body = (await response.json()) as T & { error?: { code: string } }
+  if (body.error) throw new Error(`${site} error: ${body.error.code}`)
+  return body
+}
+
+async function getEntity(id: string, options: string): Promise<Entity> {
+  const url = `${WIKIDATA_URL}&ids=${encodeURIComponent(id)}&${options}`
+  const { entities } = await getJson<{ entities: Record<string, Entity> }>(url, 'Wikidata')
+  return entities[id] ?? {}
+}
+
+const yearOf = (time: string) => Number.parseInt(time, 10) // from +2020-04-01T00:00:00Z
 
 function claimYear(claim: Claim): number | null {
-  const time = claim.qualifiers?.P585?.[0]?.datavalue?.value.time // like +2020-04-01T00:00:00Z
-  return time ? Number.parseInt(time, 10) : null
+  const time = claim.qualifiers?.P585?.[0]?.datavalue?.value.time
+  return time ? yearOf(time) : null
 }
 
 /** The value Wikidata's editors prefer, or else the most recent one. */
-async function getBestClaim(id: string, property: string) {
-  const response = await fetch(`${CLAIMS_URL}&entity=${encodeURIComponent(id)}&property=${property}`, {
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  })
-  if (!response.ok) throw new Error(`Wikidata returned HTTP ${response.status}`)
-  const body = (await response.json()) as { claims?: Record<string, Claim[]>; error?: { code: string } }
-  if (!body.claims) throw new Error(`Wikidata error: ${body.error?.code ?? 'no claims'}`)
-
-  const usable = (body.claims[property] ?? []).filter(c => c.rank !== 'deprecated' && c.mainsnak.datavalue)
+function bestClaim<T>(entity: Entity, property: string): { value: T; year: number | null } | null {
+  const usable = (entity.claims?.[property] ?? []).filter(c => c.rank !== 'deprecated' && c.mainsnak.datavalue)
   const preferred = usable.filter(c => c.rank === 'preferred')
   const [best] = (preferred.length > 0 ? preferred : usable).sort(
     (a, b) => (claimYear(b) ?? -Infinity) - (claimYear(a) ?? -Infinity) || 0,
   )
-  const value = best?.mainsnak.datavalue?.value
-  return value ? { amount: Number(value.amount), unit: value.unit, year: claimYear(best) } : null
+  return best ? { value: best.mainsnak.datavalue!.value as T, year: claimYear(best) } : null
+}
+
+function convert(entity: Entity, property: string, perUnit: Record<string, number>): number | null {
+  const quantity = bestClaim<{ amount: string; unit: string }>(entity, property)?.value
+  const factor = quantity && perUnit[quantity.unit.split('/').pop() ?? '']
+  return quantity && factor ? Number(quantity.amount) * factor : null
+}
+
+/** The county's name. Some cities sit in a state or a district instead, which is not worth showing. */
+async function getCounty(entity: Entity): Promise<string | null> {
+  const id = bestClaim<{ id: string }>(entity, PROPERTY.county)?.value.id
+  if (!id) return null
+  const name = (await getEntity(id, 'props=labels&languages=en')).labels?.en?.value ?? ''
+  return /\b(County|Parish|Borough|Census Area)\b/.test(name) ? name : null
 }
 
 export const cityService = {
@@ -83,21 +137,57 @@ export const cityService = {
     return brief
   },
 
-  /** Figures from the Wikidata entry that belongs to a city's Wikipedia article. */
-  async getFacts(wikidataId: string): Promise<CityFacts> {
-    const known = factsCache.get(wikidataId)
+  /** Details from the Wikidata entry that belongs to a city's Wikipedia article. */
+  async getDetails(wikidataId: string): Promise<CityDetails> {
+    const known = detailsCache.get(wikidataId)
     if (known) return known
 
-    const [population, elevation] = await Promise.all([
-      getBestClaim(wikidataId, POPULATION),
-      getBestClaim(wikidataId, ELEVATION),
-    ])
-    const feetPerUnit = elevation && FEET_PER_UNIT[elevation.unit.split('/').pop() ?? '']
-    const facts: CityFacts = {
-      population: population && { count: population.amount, year: population.year },
-      elevationFeet: elevation && feetPerUnit ? Math.round(elevation.amount * feetPerUnit) : null,
+    const entity = await getEntity(wikidataId, 'props=claims%7Csitelinks&sitefilter=enwikivoyage')
+    const population = bestClaim<{ amount: string }>(entity, PROPERTY.population)
+    const elevation = convert(entity, PROPERTY.elevation, FEET_PER_UNIT)
+    const founded = bestClaim<{ time: string; precision: number }>(entity, PROPERTY.founded)?.value
+    const website = bestClaim<string>(entity, PROPERTY.website)?.value
+    const banner = bestClaim<string>(entity, PROPERTY.banner)?.value
+    const guide = entity.sitelinks?.enwikivoyage?.title
+
+    const details: CityDetails = {
+      county: await getCounty(entity),
+      population: population && { count: Number(population.value.amount), year: population.year },
+      areaSqMi: convert(entity, PROPERTY.area, SQ_MI_PER_UNIT),
+      elevationFeet: elevation === null ? null : Math.round(elevation),
+      // Below 9, the date is only good to a decade or a century.
+      foundedYear: founded && founded.precision >= 9 ? yearOf(founded.time) : null,
+      websiteUrl: website && /^https?:\/\//.test(website) ? website : null,
+      travelGuideUrl: guide
+        ? `https://en.wikivoyage.org/wiki/${encodeURIComponent(guide.replace(/ /g, '_'))}`
+        : null,
+      bannerUrl: banner ? `${BANNER_URL}${encodeURIComponent(banner)}?width=1280` : null,
     }
-    factsCache.set(wikidataId, facts)
-    return facts
+    detailsCache.set(wikidataId, details)
+    return details
+  },
+
+  /** Well-known places around a city, most popular first. Takes the city's article title. */
+  async getNearby(title: string): Promise<NearbyPlace[]> {
+    const known = nearbyCache.get(title)
+    if (known) return known
+
+    const search = new URLSearchParams({
+      generator: 'search',
+      gsrsearch: `neartitle:"${NEARBY_RADIUS},${title.replace(/"/g, '')}"`,
+      gsrqiprofile: 'popular_inclinks_pv',
+      gsrlimit: '50',
+      prop: 'description|info',
+      inprop: 'url',
+    })
+    const body = await getJson<{ query?: { pages: SearchPage[] } }>(`${SEARCH_URL}&${search}`, 'Wikipedia')
+    const places = (body.query?.pages ?? [])
+      .sort((a, b) => a.index - b.index)
+      .filter(({ title: name, description = '' }) =>
+        WORTH_A_VISIT.test(description) && !NOT_A_VISIT.test(`${name} ${description}`))
+      .slice(0, NEARBY_LIMIT)
+      .map(({ title: name, description = '', fullurl }) => ({ title: name, description, url: fullurl }))
+    nearbyCache.set(title, places)
+    return places
   },
 }
