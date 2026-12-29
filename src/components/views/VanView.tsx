@@ -15,6 +15,13 @@ const MODES: { id: ClimateMode; label: string }[] = [
   { id: 'cool', label: 'Cool' },
 ]
 
+// Heat rises from the bottom in error-500. Cold air falls from the top in primary-300.
+const CLIMATE_TINTS: Record<ClimateMode, string> = {
+  off: '',
+  heat: '[--glass-tint:linear-gradient(to_top,rgb(240_68_56/0.3),transparent_75%)]',
+  cool: '[--glass-tint:linear-gradient(to_bottom,rgb(132_173_255/0.4),transparent_75%)]',
+}
+
 const BUTTON = 'min-h-11 cursor-pointer rounded-full glass-tile font-medium text-white hover:bg-white/15 disabled:opacity-30'
 
 function show(value: number | null, format: (value: number) => string): string {
@@ -86,7 +93,7 @@ export function VanView() {
           </div>
         </Card>
         <div className="grid content-start gap-4 sm:grid-cols-2 lg:grid-cols-1 lg:grid-rows-[1fr_auto] lg:content-stretch">
-          <Card title="Climate">
+          <Card title="Climate" className={CLIMATE_TINTS[climate.mode]}>
             <div className="flex flex-1 items-center justify-between">
               <button type="button" aria-label="Lower temperature" className={`${BUTTON} size-14 text-2xl`}
                 disabled={climate.mode === 'off' || climate.targetF <= TARGET_MIN_F}
