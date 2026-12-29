@@ -24,8 +24,6 @@ const CLIMATE_TINTS: Record<ClimateMode, string> = {
   cool: '[--glass-tint:linear-gradient(to_bottom,rgb(34_204_238/0.4),transparent_75%)]',
 }
 
-const AVATAR_COLORS = ['bg-primary-600', 'bg-success-700', 'bg-warning-700']
-
 const BUTTON = 'min-h-11 cursor-pointer rounded-full glass-tile font-medium text-white hover:bg-white/15 disabled:opacity-30'
 
 function show(value: number | null, format: (value: number) => string): string {
@@ -131,9 +129,7 @@ export function VanView() {
       </div>
       <Card title="Presence">
         <div className="grid gap-3 sm:grid-cols-3">
-          {presenceService.getPeople().map((person, index) => (
-            <PersonCard key={person.id} person={person} avatarColor={AVATAR_COLORS[index % AVATAR_COLORS.length]} />
-          ))}
+          {presenceService.getPeople().map(person => <PersonCard key={person.id} person={person} />)}
         </div>
       </Card>
     </div>
