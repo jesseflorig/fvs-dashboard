@@ -66,14 +66,14 @@ function CameraCard({ camera }: { camera: Camera }) {
         <h2 className="truncate text-sm font-semibold uppercase text-white">{camera.name}</h2>
         <StatusLabel tone={tone} pulse={status === 'live'} dotOnlyOnPhones>{text}</StatusLabel>
       </div>
-      <div className="relative aspect-video overflow-hidden rounded-xl bg-gray-900">
-        {/* The 4:3 picture is a squeezed widescreen one, so stretch it back to 16:9. */}
+      {/* Keep the full 16:9 width and clip the encoded labels in the top and bottom 10%. */}
+      <div className="relative aspect-[20/9] overflow-hidden rounded-xl bg-gray-900">
         <img
           src={src}
           alt={`${camera.name} live feed, opens in Home Assistant`}
           onLoad={onLoad}
           onError={onError}
-          className={`size-full object-fill ${status === 'live' ? '' : 'invisible'}`}
+          className={`absolute top-1/2 h-[125%] w-full -translate-y-1/2 object-fill ${status === 'live' ? '' : 'invisible'}`}
         />
         {status === 'loading' && (
           <p className="absolute inset-0 flex items-center justify-center text-sm text-gray-400">Loading…</p>
