@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { Camera } from '../../types/camera'
 import { cameraService } from '../../services/cameraService'
+import { Card } from '../ui/Card'
 import { Icon } from '../ui/Icon'
 
 const NEXT_FRAME_MS = 200 // the cameras send Frigate 5 frames a second
@@ -44,43 +45,50 @@ function useFeed(id: string) {
   return { src, status, onLoad, onError }
 }
 
-function CameraFeed({ camera }: { camera: Camera }) {
+function CameraCard({ camera }: { camera: Camera }) {
   const { src, status, onLoad, onError } = useFeed(camera.id)
 
   return (
-    <div className="relative aspect-video overflow-hidden rounded-3xl bg-gray-900">
-      {/* The 4:3 picture is a squeezed widescreen one, so stretch it back to 16:9. */}
-      <img
-        src={src}
-        alt={`${camera.name} camera`}
-        onLoad={onLoad}
-        onError={onError}
-        className={`size-full object-fill ${status === 'live' ? '' : 'invisible'}`}
-      />
-      {status !== 'live' && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-center">
-          <p className="font-semibold text-white">{camera.name}</p>
-          {status === 'loading' ? (
-            <p className="text-sm text-gray-400">Loading…</p>
-          ) : (
-            <p role="alert" className="flex items-center gap-1 text-sm text-error-400">
-              <Icon name="alert" className="size-4" />
-              No picture. Retrying…
-            </p>
-          )}
-        </div>
-      )}
-    </div>
+    <a
+      href={cameraService.homeAssistantUrl(camera.id)}
+      target="_blank"
+      rel="noreferrer"
+      className="rounded-2xl bg-gray-800 p-3 hover:bg-gray-700"
+    >
+      <h3 className="mb-2 truncate text-sm font-semibold uppercase text-white">{camera.name}</h3>
+      <div className="relative aspect-video overflow-hidden rounded-xl bg-gray-900">
+        {/* The 4:3 picture is a squeezed widescreen one, so stretch it back to 16:9. */}
+        <img
+          src={src}
+          alt={`${camera.name} live feed, opens in Home Assistant`}
+          onLoad={onLoad}
+          onError={onError}
+          className={`size-full object-fill ${status === 'live' ? '' : 'invisible'}`}
+        />
+        {status === 'loading' && (
+          <p className="absolute inset-0 flex items-center justify-center text-sm text-gray-400">Loading…</p>
+        )}
+        {status === 'failed' && (
+          <p role="alert" className="absolute inset-0 flex items-center justify-center gap-1 text-sm text-error-400">
+            <Icon name="alert" className="size-4" />
+            No picture. Retrying…
+          </p>
+        )}
+      </div>
+    </a>
   )
 }
 
 export function CamerasView() {
   return (
-    <div className="flex h-full justify-center [container-type:size]">
-      {/* As wide as fits while two rows of 16:9 pictures stay on screen. */}
-      <div className="grid w-[min(100cqw,calc((100cqh-0.75rem)*16/9+0.75rem))] grid-cols-2 content-center gap-3">
-        {cameraService.getCameras().map(camera => <CameraFeed key={camera.id} camera={camera} />)}
-      </div>
+    <div className="h-full [container-type:size]">
+      <Card title="Exterior">
+        {/* As wide as fits while both rows stay on screen. 10.5rem is the height of everything
+            except the pictures, and 3.75rem is the width of the card padding and the gap. */}
+        <div className="mx-auto grid w-[min(100%,calc((100cqh-10.5rem)*16/9+3.75rem))] grid-cols-2 gap-3">
+          {cameraService.getCameras().map(camera => <CameraCard key={camera.id} camera={camera} />)}
+        </div>
+      </Card>
     </div>
   )
 }

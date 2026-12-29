@@ -12,3 +12,10 @@ test('frame address changes with time so the browser never reuses an old picture
   assert.equal(first, 'https://frigate.fleet1.lan/api/fleet1-front-driver/latest.jpg?h=480&t=1')
   assert.notEqual(first, cameraService.frameUrl('fleet1-front-driver', 2))
 })
+
+test('links to the matching Home Assistant camera', () => {
+  assert.equal(
+    cameraService.homeAssistantUrl('fleet1-front-driver'),
+    'https://hass.fleet1.lan/?more-info-entity-id=camera.fleet1_front_driver',
+  )
+})
