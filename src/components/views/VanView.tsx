@@ -34,14 +34,14 @@ function VehicleStats({ status }: { status: VehicleSnapshot['status'] }) {
   const { fuelLevel, batteryVoltage, oilLevel } = status
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
-      <Stat label="Battery" value={show(batteryVoltage, v => `${v.toFixed(1)} V`)}
+      <Stat icon="battery" label="Battery" value={show(batteryVoltage, v => `${v.toFixed(1)} V`)}
         warning={batteryVoltage !== null && batteryVoltage < THRESHOLDS.batteryWarningBelow} />
-      <Stat label="Fuel" value={show(fuelLevel, v => `${v}%`)}
+      <Stat icon="fuel" label="Fuel" value={show(fuelLevel, v => `${v}%`)}
         warning={fuelLevel !== null && fuelLevel < THRESHOLDS.fuelWarningBelow} />
-      <Stat label="Oil" value={oilLevel ?? 'No data'} warning={oilLevel === 'Low' || oilLevel === 'Check'} />
-      <Stat label="Inside" value={show(status.interiorTemp, fahrenheit)} />
-      <Stat label="Outside" value={show(status.exteriorTemp, fahrenheit)} />
-      <Stat label="Mileage" value={show(status.mileage, v => `${v.toLocaleString()} mi`)} />
+      <Stat icon="droplet" label="Oil" value={oilLevel ?? 'No data'} warning={oilLevel === 'Low' || oilLevel === 'Check'} />
+      <Stat icon="thermometer" label="Inside" value={show(status.interiorTemp, fahrenheit)} />
+      <Stat icon="sun" label="Outside" value={show(status.exteriorTemp, fahrenheit)} />
+      <Stat icon="gauge" label="Mileage" value={show(status.mileage, v => `${v.toLocaleString()} mi`)} />
     </div>
   )
 }
