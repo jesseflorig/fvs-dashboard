@@ -11,6 +11,8 @@ import { BatteryPanel } from './components/panels/BatteryPanel'
 import { MileagePanel } from './components/panels/MileagePanel'
 import { TemperaturePanel } from './components/panels/TemperaturePanel'
 import { LocationPanel } from './components/panels/LocationPanel'
+import { ThemeProvider } from './components/theme/ThemeProvider'
+import ThemeToggle from './components/theme/ThemeToggle'
 
 export function App() {
   const [snapshot, setSnapshot] = useState<VehicleSnapshot | null>(null)
@@ -43,24 +45,27 @@ export function App() {
   }
 
   return (
-    <div className="h-screen overflow-hidden bg-gray-50 flex flex-col">
-      {/* Header */}
-      <header className="bg-white border-b border-gray-200 px-6 py-4 shrink-0">
-        <div className="flex items-center gap-3">
-          <h1 className="text-lg font-semibold text-gray-900">Fleet 1</h1>
-        </div>
-      </header>
+    <ThemeProvider>
+      <div className="h-screen overflow-hidden bg-gray-50 flex flex-col">
+        {/* Header */}
+        <header className="bg-white border-b border-gray-200 px-6 py-4 shrink-0 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <h1 className="text-lg font-semibold text-gray-900">Fleet 1</h1>
+          </div>
+          <ThemeToggle />
+        </header>
 
-      {/* Dashboard — fills remaining viewport height */}
-      <main className="flex-1 flex flex-col gap-4 p-6 min-h-0">
-        <GridContainer layout={layout}>
-          {layout.panels.map(panel => (
-            <PanelComponent key={panel.id} panel={panel}>
-              {panelContentMap[panel.contentId] || <div>Panel content not found</div>}
-            </PanelComponent>
-          ))}
-        </GridContainer>
-      </main>
-    </div>
+        {/* Dashboard — fills remaining viewport height */}
+        <main className="flex-1 flex flex-col gap-4 p-6 min-h-0">
+          <GridContainer layout={layout}>
+            {layout.panels.map(panel => (
+              <PanelComponent key={panel.id} panel={panel}>
+                {panelContentMap[panel.contentId] || <div>Panel content not found</div>}
+              </PanelComponent>
+            ))}
+          </GridContainer>
+        </main>
+      </div>
+    </ThemeProvider>
   )
 }
