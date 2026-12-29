@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import type { Camera } from '../../types/camera'
 import { cameraService } from '../../services/cameraService'
 import { Icon } from '../ui/Icon'
+import { StatusLabel, type StatusTone } from '../ui/StatusLabel'
 
 const NEXT_FRAME_MS = 200 // the cameras send Frigate 5 frames a second
 const RETRY_MS = 5000
@@ -44,25 +45,15 @@ function useFeed(id: string) {
   return { src, status, onLoad, onError }
 }
 
-const STATUS_LABELS: Record<FeedStatus, { text: string; color: string; dot: string }> = {
-  loading: { text: 'Connecting', color: 'text-gray-300', dot: 'bg-gray-400' },
-  live: { text: 'Live', color: 'text-success-400', dot: 'bg-success-400 motion-safe:animate-pulse' },
-  failed: { text: 'No signal', color: 'text-error-400', dot: 'bg-error-400' },
-}
-
-function FeedStatusLabel({ status }: { status: FeedStatus }) {
-  const { text, color, dot } = STATUS_LABELS[status]
-  return (
-    <span className={`flex shrink-0 items-center gap-1.5 text-sm font-medium ${color}`}>
-      <span aria-hidden="true" className={`size-2 rounded-full ${dot}`} />
-      {/* Phones have room for the dot only. */}
-      <span className="sr-only sm:not-sr-only">{text}</span>
-    </span>
-  )
+const STATUS_LABELS: Record<FeedStatus, { text: string; tone: StatusTone }> = {
+  loading: { text: 'Connecting', tone: 'neutral' },
+  live: { text: 'Live', tone: 'good' },
+  failed: { text: 'No signal', tone: 'bad' },
 }
 
 function CameraCard({ camera }: { camera: Camera }) {
   const { src, status, onLoad, onError } = useFeed(camera.id)
+  const { text, tone } = STATUS_LABELS[status]
 
   return (
     <a
@@ -73,7 +64,7 @@ function CameraCard({ camera }: { camera: Camera }) {
     >
       <div className="mb-2 flex items-center justify-between gap-2">
         <h2 className="truncate text-sm font-semibold uppercase text-white">{camera.name}</h2>
-        <FeedStatusLabel status={status} />
+        <StatusLabel tone={tone} pulse={status === 'live'} dotOnlyOnPhones>{text}</StatusLabel>
       </div>
       <div className="relative aspect-video overflow-hidden rounded-xl bg-gray-900">
         {/* The 4:3 picture is a squeezed widescreen one, so stretch it back to 16:9. */}

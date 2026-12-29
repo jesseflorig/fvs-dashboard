@@ -5,6 +5,7 @@ import { homelabService } from '../../services/homelabService'
 import { Card } from '../ui/Card'
 import { Icon } from '../ui/Icon'
 import { Meter } from '../ui/Meter'
+import { StatusLabel } from '../ui/StatusLabel'
 
 const REFRESH_MS = 30_000
 
@@ -39,16 +40,6 @@ function useHomelab() {
   return { snapshot, error }
 }
 
-function StatusLabel({ ok, children }: { ok: boolean | null; children: string }) {
-  const color = ok === null ? 'text-warning-400' : ok ? 'text-success-400' : 'text-error-400'
-  return (
-    <span className={`flex shrink-0 items-center gap-1 text-sm ${color}`}>
-      <Icon name={ok ? 'check' : 'alert'} className="size-4" />
-      {children}
-    </span>
-  )
-}
-
 function UsageMeters({ cpu, memory, disk }: ResourceUsage) {
   return (
     <>
@@ -65,7 +56,9 @@ function ComputerCard({ computer }: { computer: ComputerStatus }) {
     <div className="space-y-3 rounded-2xl glass-tile p-4">
       <div className="flex items-center justify-between gap-2">
         <h3 className="font-semibold uppercase text-white">{name}</h3>
-        <StatusLabel ok={online}>{online === null ? 'No data' : online ? 'Online' : 'Offline'}</StatusLabel>
+        <StatusLabel tone={online === null ? 'warning' : online ? 'good' : 'bad'}>
+          {online === null ? 'No data' : online ? 'Online' : 'Offline'}
+        </StatusLabel>
       </div>
       <UsageMeters {...computer} />
     </div>
@@ -77,7 +70,7 @@ function NodeCard({ node }: { node: NodeStatus }) {
     <div className="space-y-3 rounded-2xl glass-tile p-4">
       <div className="flex items-center justify-between">
         <h3 className="font-semibold uppercase text-white">{node.name}</h3>
-        <StatusLabel ok={node.ready}>{node.ready ? 'Ready' : 'Not ready'}</StatusLabel>
+        <StatusLabel tone={node.ready ? 'good' : 'bad'}>{node.ready ? 'Online' : 'Not ready'}</StatusLabel>
       </div>
       <UsageMeters {...node} />
     </div>
