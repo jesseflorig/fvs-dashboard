@@ -27,7 +27,7 @@ and URLs call the Fleet 1 and Vanlab tabs `van` and `homelab`.
 
 `make sync` publishes `main` and commits the built site to the `deploy` branch on Gitea, which
 Argo CD watches. Expect the new version at `https://fleet1.lan` within about five minutes. Open
-dashboards then reload themselves. See `CLAUDE.md` for details.
+dashboards then reload themselves. See `AGENTS.md` for details.
 
 ## Structure
 
