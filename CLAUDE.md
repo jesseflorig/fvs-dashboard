@@ -18,7 +18,7 @@ src/
 ├── components/
 │   ├── ui/         # Untitled UI primitives
 │   ├── shell/      # Dock and status bar
-│   ├── views/      # Van, Homelab and Map
+│   ├── views/      # One file for each tab
 │   └── panels/     # Map panel
 ├── App.tsx
 └── main.tsx
@@ -60,9 +60,13 @@ Workflow tests: `python3 -m unittest tests.test_git_workflow tests.test_deploy`
 ## Deployment
 
 `make deploy` tests and builds the current Gitea `main`, then commits the compressed site and the
-manifests in `deploy/` to the `deploy` branch on Gitea. Argo CD watches that branch. Local and
-unmerged changes never ship. Do not edit `deploy` by hand or push it to GitHub.
+manifests in `deploy/` to the `deploy` branch on Gitea. Argo CD syncs that branch to
+`https://fleet1.lan` automatically, which took about four minutes when measured. Open dashboards
+reload within about two minutes after that. Local and unmerged changes never ship.
+Do not edit `deploy` by hand or push it to GitHub.
 
+- Confirm a release: `curl -s https://fleet1.lan` should name the same `/assets/index-*.js` file as
+  the build. During a rollout, requests can get either version.
 - Preview the output: `bash scripts/deploy.sh render HEAD <new-folder>`
 - Undo a release: revert it on `main`, then run `make sync`.
 - The site is served from ConfigMaps, which are limited to 1 MiB each. The build fails if it
