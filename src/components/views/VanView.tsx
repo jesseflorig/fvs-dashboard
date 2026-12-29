@@ -24,6 +24,17 @@ const CLIMATE_TINTS: Record<ClimateMode, string> = {
   cool: '[--glass-tint:linear-gradient(to_bottom,rgb(54_191_250/0.5),transparent_75%)]',
 }
 
+function ClimateStatus({ mode }: { mode: ClimateMode }) {
+  if (mode === 'off') return null
+  const heating = mode === 'heat'
+  return (
+    <span className={`flex items-center gap-1.5 pr-1 text-sm font-medium ${heating ? 'text-error-300' : 'text-primary-100'}`}>
+      <Icon name={heating ? 'flame' : 'snowflake'} className="size-5" />
+      {heating ? 'Heating' : 'Cooling'}
+    </span>
+  )
+}
+
 const BUTTON = 'min-h-11 cursor-pointer rounded-full glass-tile font-medium text-white hover:bg-white/15 disabled:opacity-30'
 
 function show(value: number | null, format: (value: number) => string): string {
@@ -95,7 +106,11 @@ export function VanView() {
           </div>
         </Card>
         <div className="grid content-start gap-4 sm:grid-cols-2 lg:grid-cols-1 lg:grid-rows-[1fr_auto] lg:content-stretch">
-          <Card title="Climate" className={CLIMATE_TINTS[climate.mode]}>
+          <Card
+            title="Climate"
+            action={<ClimateStatus mode={climate.mode} />}
+            className={CLIMATE_TINTS[climate.mode]}
+          >
             <div className="flex flex-1 items-center justify-between">
               <button type="button" aria-label="Lower temperature" className={`${BUTTON} size-14 text-2xl`}
                 disabled={climate.mode === 'off' || climate.targetF <= TARGET_MIN_F}
