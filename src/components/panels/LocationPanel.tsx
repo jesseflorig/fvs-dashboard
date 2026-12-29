@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import Map, { Marker } from 'react-map-gl/maplibre'
 import type { VehicleLocation } from '../../types/vehicle'
 import { Card } from '../ui/Card'
@@ -27,14 +28,30 @@ const CREDITS = [
   { name: '© OpenStreetMap', url: 'https://www.openstreetmap.org/copyright' },
 ]
 
-/** The map data licenses require these credits. They replace MapLibre's info button. */
+/** The map data licenses require these credits, so keep them reachable from the map. */
 function MapCredits() {
+  const [open, setOpen] = useState(false)
+
   return (
-    <p className="flex flex-wrap justify-end gap-x-2 pr-1 text-xs leading-5 text-gray-300">
-      {CREDITS.map(({ name, url }) => (
-        <a key={url} href={url} target="_blank" rel="noreferrer" className="hover:text-white">{name}</a>
-      ))}
-    </p>
+    <div className="flex flex-row-reverse items-start gap-3 pr-1">
+      {/* The padding makes the small icon easy to tap without making the header taller. */}
+      <button
+        type="button"
+        aria-label="Map credits"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className={`relative -m-3 cursor-pointer p-3 hover:text-white ${open ? 'text-white' : 'text-gray-500'}`}
+      >
+        <Icon name="info" className="size-5" />
+      </button>
+      {open && (
+        <p className="flex flex-wrap justify-end gap-x-2 text-xs leading-5 text-gray-300">
+          {CREDITS.map(({ name, url }) => (
+            <a key={url} href={url} target="_blank" rel="noreferrer" className="hover:text-white">{name}</a>
+          ))}
+        </p>
+      )}
+    </div>
   )
 }
 

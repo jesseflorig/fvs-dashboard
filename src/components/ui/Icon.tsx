@@ -8,6 +8,7 @@ const PATHS = {
   locked: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3',
   unlocked: 'M6 11h12v9H6zM8 11V7a4 4 0 0 1 7.5-2',
   check: 'm5 12 5 5 9-10',
+  info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 11v5m0-8h.01',
   alert: 'M12 4 2.5 20h19zM12 10v4m0 3h.01',
 } as const
 
