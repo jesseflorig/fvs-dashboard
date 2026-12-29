@@ -1,11 +1,13 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import type { ClimateMode } from '../../types/controls'
 import type { VehicleSnapshot } from '../../types/vehicle'
+import { presenceService } from '../../services/presenceService'
 import { TARGET_MAX_F, TARGET_MIN_F, vanControlService } from '../../services/vanControlService'
 import { THRESHOLDS, vehicleService } from '../../services/vehicleService'
 import { Card } from '../ui/Card'
 import { Icon } from '../ui/Icon'
 import { LightTile } from '../ui/LightTile'
+import { PersonCard } from '../ui/PersonCard'
 import { SegmentedControl } from '../ui/SegmentedControl'
 import { Stat } from '../ui/Stat'
 
@@ -15,11 +17,22 @@ const MODES: { id: ClimateMode; label: string }[] = [
   { id: 'cool', label: 'Cool' },
 ]
 
-// Heat rises from the bottom in error-500. Cold air falls from the top in Untitled UI cyan-400.
+// Heat rises from the bottom in error-500. Cold air falls from the top in Untitled UI blue-light-400.
 const CLIMATE_TINTS: Record<ClimateMode, string> = {
   off: '',
   heat: '[--glass-tint:linear-gradient(to_top,rgb(240_68_56/0.55),transparent_75%)]',
-  cool: '[--glass-tint:linear-gradient(to_bottom,rgb(34_204_238/0.4),transparent_75%)]',
+  cool: '[--glass-tint:linear-gradient(to_bottom,rgb(54_191_250/0.5),transparent_75%)]',
+}
+
+function ClimateStatus({ mode }: { mode: ClimateMode }) {
+  if (mode === 'off') return null
+  const heating = mode === 'heat'
+  return (
+    <span className={`flex items-center gap-1.5 pr-1 text-sm font-medium ${heating ? 'text-error-300' : 'text-primary-100'}`}>
+      <Icon name={heating ? 'flame' : 'snowflake'} className="size-5" />
+      {heating ? 'Heating' : 'Cooling'}
+    </span>
+  )
 }
 
 const BUTTON = 'min-h-11 cursor-pointer rounded-full glass-tile font-medium text-white hover:bg-white/15 disabled:opacity-30'
@@ -33,7 +46,7 @@ const fahrenheit = (celsius: number) => `${Math.round((celsius * 9) / 5 + 32)}°
 function VehicleStats({ status }: { status: VehicleSnapshot['status'] }) {
   const { fuelLevel, batteryVoltage, oilLevel } = status
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
       <Stat icon="bolt" label="Battery" value={show(batteryVoltage, v => `${v.toFixed(1)} V`)}
         warning={batteryVoltage !== null && batteryVoltage < THRESHOLDS.batteryWarningBelow} />
       <Stat icon="fuel" label="Fuel" value={show(fuelLevel, v => `${v}%`)}
@@ -93,7 +106,11 @@ export function VanView() {
           </div>
         </Card>
         <div className="grid content-start gap-4 sm:grid-cols-2 lg:grid-cols-1 lg:grid-rows-[1fr_auto] lg:content-stretch">
-          <Card title="Climate" className={CLIMATE_TINTS[climate.mode]}>
+          <Card
+            title="Climate"
+            action={<ClimateStatus mode={climate.mode} />}
+            className={CLIMATE_TINTS[climate.mode]}
+          >
             <div className="flex flex-1 items-center justify-between">
               <button type="button" aria-label="Lower temperature" className={`${BUTTON} size-14 text-2xl`}
                 disabled={climate.mode === 'off' || climate.targetF <= TARGET_MIN_F}
@@ -125,6 +142,11 @@ export function VanView() {
           </Card>
         </div>
       </div>
+      <Card title="Presence">
+        <div className="grid gap-3 sm:grid-cols-3">
+          {presenceService.getPeople().map(person => <PersonCard key={person.id} person={person} />)}
+        </div>
+      </Card>
     </div>
   )
 }

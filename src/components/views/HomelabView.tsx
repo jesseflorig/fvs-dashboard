@@ -86,6 +86,9 @@ function ClusterStatus({ snapshot }: { snapshot: HomelabSnapshot }) {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {computers.map(computer => <ComputerCard key={computer.name} computer={computer} />)}
         </div>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+          {nodes.map(node => <NodeCard key={node.name} node={node} />)}
+        </div>
       </Card>
       {(alerts.length > 0 || !watchdogFiring) && (
         <Card title="Needs attention">
@@ -100,11 +103,6 @@ function ClusterStatus({ snapshot }: { snapshot: HomelabSnapshot }) {
           </ul>
         </Card>
       )}
-      <Card title="Nodes">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-          {nodes.map(node => <NodeCard key={node.name} node={node} />)}
-        </div>
-      </Card>
     </>
   )
 }
