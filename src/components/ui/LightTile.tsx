@@ -76,7 +76,8 @@ export function LightTile({ light, nightMode, onToggle, onBrightness, onTone }: 
         value={tone}
         onChange={onTone}
         disabled={!on || nightMode}
-        className="mt-1 text-sm"
+        small
+        className="mt-1"
       />
     </div>
   )
