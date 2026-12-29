@@ -74,8 +74,8 @@ test('reports usage for computers that have it and null for the rest', () => {
   )
   const none = { cpu: null, memory: null, disk: null }
   assert.deepEqual(computers, [
-    { name: 'edge', online: true, ...none },
     { name: 'opnsense', online: true, ...none },
+    { name: 'edge', online: true, ...none },
     { name: 'nvr', online: true, cpu: 0.12, memory: 0.08, disk: 0.13 },
   ])
 })

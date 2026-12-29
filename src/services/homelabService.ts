@@ -46,13 +46,13 @@ function computerStatuses(results: HomelabResults): ComputerStatus[] {
 
   // Only nvr runs node-exporter, so usage is null for the other two.
   return [
+    { name: 'opnsense', online: firewall, ...usageFor(results, 'opnsense') },
     // Edge has no exporter, so it counts as online while the firewall sees it on the network.
     {
       name: 'edge',
       online: firewall ? firewallDevices.some(({ metric }) => metric.ip === EDGE_IP) : null,
       ...usageFor(results, 'edge'),
     },
-    { name: 'opnsense', online: firewall, ...usageFor(results, 'opnsense') },
     { name: 'nvr', online: isUp(frigate), ...usageFor(results, 'nvr') },
   ]
 }
