@@ -5,7 +5,7 @@ A self-hosted, CarPlay-style dashboard for Fleet 1, intended for `https://fleet1
 | View | Contents | Data |
 |---|---|---|
 | Van (default) | Lights, climate, door lock and vehicle status | Sample only. Controls do not operate the van yet. |
-| Homelab | Node, storage and alert status, plus service links | Live from Prometheus |
+| Homelab | Edge, firewall, Frigate, node and alert status, plus service links | Live from Prometheus |
 | Map | Van location | Sample only |
 
 ## Getting started

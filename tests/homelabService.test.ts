@@ -13,8 +13,9 @@ const results = (overrides: Partial<HomelabResults> = {}): HomelabResults => ({
   memory: [sample({ nodename: 'node1' }, 'NaN')],
   disk: [],
   alerts: [sample({ alertname: 'Watchdog', severity: 'none' }, '1')],
-  volumes: [sample({ state: 'healthy' }, '13'), sample({ state: 'unknown' }, '5')],
-  targets: [sample({ state: 'up' }, '54')],
+  frigate: [sample({ job: 'nvr-node-exporter' }, '1')],
+  firewallExporter: [sample({ job: 'opnsense-exporter' }, '1')],
+  firewallDevices: [sample({ ip: '10.1.10.10' }, '1'), sample({ ip: '10.1.10.11' }, '1')],
   ...overrides,
 })
 
@@ -40,17 +41,41 @@ test('treats Watchdog as a health signal, not an alert', () => {
   assert.equal(silent.watchdogFiring, false)
 })
 
-test('counts degraded and faulted volumes but not detached ones', () => {
-  assert.equal(buildSnapshot(results(), 0).volumesUnhealthy, 0)
-  const volumes = [sample({ state: 'degraded' }, '2'), sample({ state: 'faulted' }, '1')]
-  assert.equal(buildSnapshot(results({ volumes }), 0).volumesUnhealthy, 3)
+const online = (overrides: Partial<HomelabResults> = {}) =>
+  Object.fromEntries(buildSnapshot(results(overrides), 0).computers.map(c => [c.name, c.online]))
+
+test('reports edge, opnsense and nvr as online', () => {
+  assert.deepEqual(online(), { edge: true, opnsense: true, nvr: true })
 })
 
-test('includes targets that are down in the total', () => {
-  const targets = [sample({ state: 'up' }, '50'), sample({ state: 'down' }, '4')]
-  const snapshot = buildSnapshot(results({ targets }), 0)
-  assert.equal(snapshot.targetsUp, 50)
-  assert.equal(snapshot.targetsTotal, 54)
+test('reports each computer as offline', () => {
+  assert.equal(online({ frigate: [sample({}, '0')] }).nvr, false)
+  assert.equal(online({ firewallDevices: [sample({ ip: '10.1.10.11' }, '1')] }).edge, false)
+  // Without the firewall there is no way to tell whether edge is online.
+  assert.deepEqual(online({ firewallDevices: [] }), { edge: null, opnsense: false, nvr: true })
+})
+
+test('reports usage for computers that have it and null for the rest', () => {
+  const { computers } = buildSnapshot(
+    results({
+      cpu: [sample({ nodename: 'nvr' }, '0.12')],
+      memory: [sample({ nodename: 'nvr' }, '0.08')],
+      disk: [sample({ nodename: 'nvr' }, '0.13')],
+    }),
+    0,
+  )
+  const none = { cpu: null, memory: null, disk: null }
+  assert.deepEqual(computers, [
+    { name: 'edge', online: true, ...none },
+    { name: 'opnsense', online: true, ...none },
+    { name: 'nvr', online: true, cpu: 0.12, memory: 0.08, disk: 0.13 },
+  ])
+})
+
+test('reports missing monitoring as unknown, not online or offline', () => {
+  const unknown = { edge: null, opnsense: null, nvr: null }
+  assert.deepEqual(online({ frigate: [], firewallExporter: [], firewallDevices: [] }), unknown)
+  assert.equal(online({ firewallExporter: [sample({}, '0')] }).opnsense, null)
 })
 
 test('rejects an empty node list instead of reporting health', () => {

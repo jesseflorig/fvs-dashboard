@@ -6,7 +6,6 @@ import { THRESHOLDS, vehicleService } from '../../services/vehicleService'
 import { Card } from '../ui/Card'
 import { Icon } from '../ui/Icon'
 import { LightTile } from '../ui/LightTile'
-import { SampleNotice } from '../ui/SampleNotice'
 import { Stat } from '../ui/Stat'
 
 const MODES: { id: ClimateMode; label: string }[] = [
@@ -50,7 +49,7 @@ export function VanView() {
 
   return (
     <div className="space-y-4">
-      {!vanControlService.connected && <SampleNotice>These controls do not operate the van yet.</SampleNotice>}
+      {vehicle && <VehicleStats status={vehicle.status} />}
       <div className="grid gap-4 lg:grid-cols-3">
         <Card
           title="Lights"
@@ -72,9 +71,9 @@ export function VanView() {
             ))}
           </div>
         </Card>
-        <div className="grid content-start gap-4 sm:grid-cols-2 lg:grid-cols-1">
+        <div className="grid content-start gap-4 sm:grid-cols-2 lg:grid-cols-1 lg:grid-rows-[1fr_auto] lg:content-stretch">
           <Card title="Climate">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-1 items-center justify-between">
               <button type="button" aria-label="Lower temperature" className={`${BUTTON} size-14 text-2xl`}
                 disabled={climate.mode === 'off' || climate.targetF <= TARGET_MIN_F}
                 onClick={() => vanControlService.setClimate({ targetF: climate.targetF - 1 })}>−</button>
@@ -107,7 +106,6 @@ export function VanView() {
           </Card>
         </div>
       </div>
-      {vehicle && <VehicleStats status={vehicle.status} />}
     </div>
   )
 }

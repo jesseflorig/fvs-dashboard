@@ -16,7 +16,7 @@ The homelab is one tap away.
 - **FR-002**: Each view has its own URL hash so it can be bookmarked and survives a reload.
 - **FR-003**: Van shows lights, climate, door lock and vehicle status, with touch targets of at least 44px.
 - **FR-004**: While controls are not connected to hardware, the Van and Map views say so on screen.
-- **FR-005**: Homelab shows live node, storage and alert status from Prometheus, and links to services.
+- **FR-005**: Homelab shows live edge, firewall, Frigate, node and alert status from Prometheus, and links to services.
 - **FR-006**: If Prometheus is unreachable or returns nothing, Homelab says so. It never shows missing data as healthy.
 - **FR-007**: Layout works in landscape (dock on the left) and portrait (dock at the bottom).
 - **FR-008**: No credentials in the build or repository.

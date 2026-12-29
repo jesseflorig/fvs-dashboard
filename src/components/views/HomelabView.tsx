@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react'
-import type { HomelabSnapshot, NodeStatus } from '../../types/homelab'
+import type { ComputerStatus, HomelabSnapshot, NodeStatus, ResourceUsage } from '../../types/homelab'
 import { SERVICE_LINKS } from '../../data/service-links'
 import { homelabService } from '../../services/homelabService'
 import { Card } from '../ui/Card'
 import { Icon } from '../ui/Icon'
 import { Meter } from '../ui/Meter'
-import { Stat } from '../ui/Stat'
 
 const REFRESH_MS = 30_000
 
@@ -40,39 +39,61 @@ function useHomelab() {
   return { snapshot, error }
 }
 
+function StatusLabel({ ok, children }: { ok: boolean | null; children: string }) {
+  const color = ok === null ? 'text-warning-400' : ok ? 'text-success-400' : 'text-error-400'
+  return (
+    <span className={`flex shrink-0 items-center gap-1 text-sm ${color}`}>
+      <Icon name={ok ? 'check' : 'alert'} className="size-4" />
+      {children}
+    </span>
+  )
+}
+
+function UsageMeters({ cpu, memory, disk }: ResourceUsage) {
+  return (
+    <>
+      <Meter label="CPU" value={cpu} />
+      <Meter label="Memory" value={memory} />
+      <Meter label="Disk" value={disk} />
+    </>
+  )
+}
+
+function ComputerCard({ computer }: { computer: ComputerStatus }) {
+  const { name, online } = computer
+  return (
+    <div className="space-y-3 rounded-2xl bg-gray-800 p-4">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="font-semibold uppercase text-white">{name}</h3>
+        <StatusLabel ok={online}>{online === null ? 'No data' : online ? 'Online' : 'Offline'}</StatusLabel>
+      </div>
+      <UsageMeters {...computer} />
+    </div>
+  )
+}
+
 function NodeCard({ node }: { node: NodeStatus }) {
   return (
     <div className="space-y-3 rounded-2xl bg-gray-800 p-4">
       <div className="flex items-center justify-between">
-        <h3 className="font-semibold text-white">{node.name}</h3>
-        <span className={`flex items-center gap-1 text-sm ${node.ready ? 'text-success-400' : 'text-error-400'}`}>
-          <Icon name={node.ready ? 'check' : 'alert'} className="size-4" />
-          {node.ready ? 'Ready' : 'Not ready'}
-        </span>
+        <h3 className="font-semibold uppercase text-white">{node.name}</h3>
+        <StatusLabel ok={node.ready}>{node.ready ? 'Ready' : 'Not ready'}</StatusLabel>
       </div>
-      <Meter label="CPU" value={node.cpu} />
-      <Meter label="Memory" value={node.memory} />
-      <Meter label="Disk" value={node.disk} />
+      <UsageMeters {...node} />
     </div>
   )
 }
 
 function ClusterStatus({ snapshot }: { snapshot: HomelabSnapshot }) {
-  const { nodes, alerts, watchdogFiring, volumesHealthy, volumesUnhealthy, targetsUp, targetsTotal } = snapshot
-  const ready = nodes.filter(node => node.ready).length
-  const hasVolumes = volumesHealthy + volumesUnhealthy > 0
+  const { computers, nodes, alerts, watchdogFiring } = snapshot
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <Stat label="Nodes ready" value={`${ready} of ${nodes.length}`} warning={ready < nodes.length} />
-        <Stat label="Alerts firing" value={String(alerts.length)} warning={alerts.length > 0} />
-        <Stat label="Storage volumes"
-          value={!hasVolumes ? 'No data' : volumesUnhealthy > 0 ? `${volumesUnhealthy} unhealthy` : `${volumesHealthy} healthy`}
-          warning={!hasVolumes || volumesUnhealthy > 0} />
-        <Stat label="Monitored targets up" value={targetsTotal === 0 ? 'No data' : `${targetsUp} of ${targetsTotal}`}
-          warning={targetsTotal === 0 || targetsUp < targetsTotal} />
-      </div>
+      <Card title="Infrastructure">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {computers.map(computer => <ComputerCard key={computer.name} computer={computer} />)}
+        </div>
+      </Card>
       {(alerts.length > 0 || !watchdogFiring) && (
         <Card title="Needs attention">
           <ul className="space-y-2 text-gray-200">
@@ -87,7 +108,7 @@ function ClusterStatus({ snapshot }: { snapshot: HomelabSnapshot }) {
         </Card>
       )}
       <Card title="Nodes">
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
           {nodes.map(node => <NodeCard key={node.name} node={node} />)}
         </div>
       </Card>

@@ -1,7 +1,8 @@
-import type { HomelabSnapshot, PrometheusResponse, PrometheusSample } from '../types/homelab'
+import type { ComputerStatus, HomelabSnapshot, PrometheusResponse, PrometheusSample, ResourceUsage } from '../types/homelab'
 
 const PROMETHEUS_URL = 'https://prometheus.fleet1.lan'
 const TIMEOUT_MS = 8000
+const EDGE_IP = '10.1.10.10'
 
 // Node names come from node_uname_info because node-exporter labels only carry addresses.
 const NAMED = '* on (instance) group_left (nodename) node_uname_info'
@@ -12,8 +13,11 @@ const QUERIES = {
   memory: `(1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) ${NAMED}`,
   disk: `(1 - min by (instance) (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"})) ${NAMED}`,
   alerts: 'ALERTS{alertstate="firing"}',
-  volumes: 'count by (state) (longhorn_volume_robustness == 1)',
-  targets: 'count by (state) (label_replace(up == 1, "state", "up", "", "") or label_replace(up == 0, "state", "down", "", ""))',
+  frigate: 'up{job="nvr-node-exporter"}',
+  firewallExporter: 'up{job="opnsense-exporter"}',
+  // Devices the firewall currently sees. opnsense_up is not used because it reads 0
+  // whenever any endpoint fails, including the VPN features this firewall lacks.
+  firewallDevices: 'opnsense_arp_table_entries{expired="false"}',
 } as const
 
 export type HomelabResults = Record<keyof typeof QUERIES, PrometheusSample[]>
@@ -25,22 +29,44 @@ function valueFor(samples: PrometheusSample[], label: string, name: string): num
   return Number.isFinite(value) ? value : null
 }
 
+function usageFor({ cpu, memory, disk }: HomelabResults, hostname: string): ResourceUsage {
+  return {
+    cpu: valueFor(cpu, 'nodename', hostname),
+    memory: valueFor(memory, 'nodename', hostname),
+    disk: valueFor(disk, 'nodename', hostname),
+  }
+}
+
+function computerStatuses(results: HomelabResults): ComputerStatus[] {
+  const { frigate, firewallExporter, firewallDevices } = results
+  const isUp = (samples: PrometheusSample[]) => (samples.length === 0 ? null : samples[0].value[1] === '1')
+  // The exporter runs in the cluster, so it can be up while the firewall does not answer it.
+  const firewall = isUp(firewallExporter) ? firewallDevices.length > 0 : null
+
+  // Only nvr runs node-exporter, so usage is null for the other two.
+  return [
+    // Edge has no exporter, so it counts as online while the firewall sees it on the network.
+    {
+      name: 'edge',
+      online: firewall ? firewallDevices.some(({ metric }) => metric.ip === EDGE_IP) : null,
+      ...usageFor(results, 'edge'),
+    },
+    { name: 'opnsense', online: firewall, ...usageFor(results, 'opnsense') },
+    { name: 'nvr', online: isUp(frigate), ...usageFor(results, 'nvr') },
+  ]
+}
+
 export function buildSnapshot(results: HomelabResults, fetchedAt: number): HomelabSnapshot {
   // An empty node list means the metrics are missing, not that the cluster is fine.
   if (results.ready.length === 0) throw new Error('Prometheus returned no node data')
 
-  const up = valueFor(results.targets, 'state', 'up') ?? 0
-  const down = valueFor(results.targets, 'state', 'down') ?? 0
-  const volumes = (state: string) => valueFor(results.volumes, 'state', state) ?? 0
-
   return {
+    computers: computerStatuses(results),
     nodes: results.ready
       .map(({ metric, value }) => ({
         name: metric.node,
         ready: value[1] === '1',
-        cpu: valueFor(results.cpu, 'nodename', metric.node),
-        memory: valueFor(results.memory, 'nodename', metric.node),
-        disk: valueFor(results.disk, 'nodename', metric.node),
+        ...usageFor(results, metric.node),
       }))
       .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })),
     alerts: results.alerts
@@ -51,11 +77,6 @@ export function buildSnapshot(results: HomelabResults, fetchedAt: number): Homel
         target: metric.node ?? metric.instance ?? metric.namespace ?? null,
       })),
     watchdogFiring: results.alerts.some(({ metric }) => metric.alertname === 'Watchdog'),
-    volumesHealthy: volumes('healthy'),
-    // Detached volumes report "unknown", which is normal, so they are not counted.
-    volumesUnhealthy: volumes('degraded') + volumes('faulted'),
-    targetsUp: up,
-    targetsTotal: up + down,
     fetchedAt,
   }
 }

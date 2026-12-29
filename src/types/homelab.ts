@@ -9,12 +9,20 @@ export interface PrometheusResponse {
   error?: string
 }
 
-export interface NodeStatus {
-  name: string
-  ready: boolean
+export interface ResourceUsage {
   cpu: number | null // fraction 0–1
   memory: number | null
   disk: number | null
+}
+
+export interface NodeStatus extends ResourceUsage {
+  name: string
+  ready: boolean
+}
+
+export interface ComputerStatus extends ResourceUsage {
+  name: string
+  online: boolean | null // null when monitoring cannot tell
 }
 
 export interface FiringAlert {
@@ -24,13 +32,10 @@ export interface FiringAlert {
 }
 
 export interface HomelabSnapshot {
+  computers: ComputerStatus[]
   nodes: NodeStatus[]
   alerts: FiringAlert[]
   /** Watchdog always fires when alerting works, so its absence is a fault. */
   watchdogFiring: boolean
-  volumesHealthy: number
-  volumesUnhealthy: number
-  targetsUp: number
-  targetsTotal: number
   fetchedAt: number
 }

@@ -3,8 +3,8 @@ import { Icon, type IconName } from '../ui/Icon'
 export type ViewId = 'van' | 'homelab' | 'map'
 
 const ITEMS: { id: ViewId; label: string; icon: IconName; color: string }[] = [
-  { id: 'van', label: 'Van', icon: 'van', color: 'bg-primary-600' },
-  { id: 'homelab', label: 'Homelab', icon: 'server', color: 'bg-success-700' },
+  { id: 'van', label: 'Fleet 1', icon: 'van', color: 'bg-primary-600' },
+  { id: 'homelab', label: 'Vanlab', icon: 'server', color: 'bg-success-700' },
   { id: 'map', label: 'Map', icon: 'map', color: 'bg-gray-600' },
 ]
 
