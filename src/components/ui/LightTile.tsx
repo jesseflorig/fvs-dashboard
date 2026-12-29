@@ -10,7 +10,7 @@ interface LightTileProps {
 export function LightTile({ light, onToggle, onBrightness }: LightTileProps) {
   const { zone, name, on, brightness } = light
   return (
-    <div className={`rounded-2xl p-4 ${on ? 'bg-warning-100 text-gray-900' : 'bg-gray-800 text-white'}`}>
+    <div className={`rounded-2xl p-4 ${on ? 'bg-warning-100 text-gray-900' : 'glass-tile text-white'}`}>
       <button
         type="button"
         aria-pressed={on}
@@ -22,7 +22,7 @@ export function LightTile({ light, onToggle, onBrightness }: LightTileProps) {
         <span className="min-w-0 flex-1">
           <span className="block font-semibold">{zone}</span>
           {name !== zone && (
-            <span className={`block truncate text-sm ${on ? 'text-gray-700' : 'text-gray-400'}`}>{name}</span>
+            <span className={`block truncate text-sm ${on ? 'text-gray-700' : 'text-gray-300'}`}>{name}</span>
           )}
         </span>
         <span className="text-sm font-medium tabular-nums">{on ? `${brightness}%` : 'Off'}</span>

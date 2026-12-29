@@ -8,7 +8,7 @@ interface SegmentedControlProps<T extends string> {
 
 export function SegmentedControl<T extends string>({ label, options, value, onChange, className = '' }: SegmentedControlProps<T>) {
   return (
-    <div role="group" aria-label={label} className={`grid auto-cols-fr grid-flow-col rounded-full bg-gray-800 p-1 ${className}`}>
+    <div role="group" aria-label={label} className={`grid auto-cols-fr grid-flow-col rounded-full glass-tile p-1 ${className}`}>
       {options.map(option => (
         <button key={option.id} type="button" aria-pressed={value === option.id}
           onClick={() => onChange(option.id)}

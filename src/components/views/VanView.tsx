@@ -15,7 +15,7 @@ const MODES: { id: ClimateMode; label: string }[] = [
   { id: 'cool', label: 'Cool' },
 ]
 
-const BUTTON = 'min-h-11 cursor-pointer rounded-full bg-gray-800 font-medium text-white hover:bg-gray-700 disabled:opacity-30'
+const BUTTON = 'min-h-11 cursor-pointer rounded-full glass-tile font-medium text-white hover:bg-white/15 disabled:opacity-30'
 
 function show(value: number | null, format: (value: number) => string): string {
   return value === null ? 'No data' : format(value)
@@ -96,7 +96,7 @@ export function VanView() {
           <Card title="Door">
             <button type="button" onClick={() => vanControlService.setDoorLocked(!doorLocked)}
               className={`flex min-h-16 w-full cursor-pointer items-center gap-4 rounded-2xl px-5 text-left ${
-                doorLocked ? 'bg-gray-800 text-white' : 'bg-warning-100 text-gray-900'
+                doorLocked ? 'glass-tile text-white' : 'bg-warning-100 text-gray-900'
               }`}>
               <Icon name={doorLocked ? 'locked' : 'unlocked'} className="size-7" />
               <span className="flex-1 text-lg font-semibold">{doorLocked ? 'Locked' : 'Unlocked'}</span>

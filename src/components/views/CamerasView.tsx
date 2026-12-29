@@ -53,7 +53,7 @@ function CameraCard({ camera }: { camera: Camera }) {
       href={cameraService.homeAssistantUrl(camera.id)}
       target="_blank"
       rel="noreferrer"
-      className="rounded-2xl bg-gray-800 p-3 hover:bg-gray-700"
+      className="rounded-2xl glass-tile p-3 hover:bg-white/15"
     >
       <h3 className="mb-2 truncate text-sm font-semibold uppercase text-white">{camera.name}</h3>
       <div className="relative aspect-video overflow-hidden rounded-xl bg-gray-900">

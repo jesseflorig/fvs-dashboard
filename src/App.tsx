@@ -60,7 +60,7 @@ export function App() {
           {view === 'homelab' && <HomelabView />}
           {view === 'cameras' && <CamerasView />}
           {view === 'map' && (
-            <Suspense fallback={<p className="text-gray-400">Loading map…</p>}>
+            <Suspense fallback={<p className="text-gray-300">Loading map…</p>}>
               <MapView />
             </Suspense>
           )}

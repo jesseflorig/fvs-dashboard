@@ -18,7 +18,7 @@ export function SettingsView() {
         value={navPosition}
         onChange={settingsService.setNavPosition}
       />
-      <p className="mt-2 pl-1 text-sm text-gray-400">Saved in this browser only.</p>
+      <p className="mt-2 pl-1 text-sm text-gray-300">Saved in this browser only.</p>
     </Card>
   )
 }
