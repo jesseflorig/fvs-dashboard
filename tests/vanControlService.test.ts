@@ -19,6 +19,15 @@ test('changes one light and notifies until unsubscribed', () => {
   assert.ok(service.getState().lights.every(l => !l.on))
 })
 
+test('changes the tone of one light and keeps it while the light is off', () => {
+  const service = createSampleControlService(sampleControls)
+  const toneOf = (id: string) => service.getState().lights.find(l => l.id === id)?.tone
+  service.setLight('cab', { tone: 'cool' })
+  service.setAllLights(false)
+  assert.equal(toneOf('cab'), 'cool')
+  assert.equal(toneOf('bedroom'), 'warm')
+})
+
 test('night mode leaves each light on or off, at its own brightness', () => {
   const service = createSampleControlService(sampleControls)
   assert.equal(service.getState().nightMode, false)

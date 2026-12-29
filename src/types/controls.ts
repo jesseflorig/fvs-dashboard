@@ -1,9 +1,12 @@
+export type LightTone = 'cool' | 'natural' | 'warm'
+
 export interface Light {
   id: string
   name: string
   zone: string
   on: boolean
   brightness: number // percentage 1–100
+  tone: LightTone // ignored in night mode
 }
 
 export type ClimateMode = 'off' | 'heat' | 'cool'
@@ -25,7 +28,7 @@ export interface VanControlService {
   readonly connected: boolean
   getState(): VanControls
   subscribe(listener: () => void): () => void
-  setLight(id: string, change: Partial<Pick<Light, 'on' | 'brightness'>>): void
+  setLight(id: string, change: Partial<Pick<Light, 'on' | 'brightness' | 'tone'>>): void
   setAllLights(on: boolean): void
   setNightMode(nightMode: boolean): void
   setClimate(change: Partial<Climate>): void

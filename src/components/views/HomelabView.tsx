@@ -151,7 +151,7 @@ export function HomelabView() {
               href={url}
               target="_blank"
               rel="noreferrer"
-              style={{ backgroundImage: `linear-gradient(to left, ${brandColor}59, transparent 65%)` }} // 59 is 35% opacity
+              style={{ backgroundImage: `linear-gradient(to left, ${brandColor}8c, transparent 65%)` }} // 8c is 55% opacity
               className="rounded-2xl glass-tile p-4 hover:bg-white/15"
             >
               <span className="block font-semibold text-white">{name}</span>
