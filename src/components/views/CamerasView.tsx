@@ -55,7 +55,8 @@ function FeedStatusLabel({ status }: { status: FeedStatus }) {
   return (
     <span className={`flex shrink-0 items-center gap-1.5 text-sm font-medium ${color}`}>
       <span aria-hidden="true" className={`size-2 rounded-full ${dot}`} />
-      {text}
+      {/* Phones have room for the dot only. */}
+      <span className="sr-only sm:not-sr-only">{text}</span>
     </span>
   )
 }
