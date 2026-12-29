@@ -62,8 +62,9 @@ export function LightTile({ light, nightMode, onToggle, onBrightness, onTone }: 
       </button>
       <input
         type="range"
-        min={1}
+        min={5}
         max={100}
+        step={5}
         value={brightness}
         disabled={!on}
         aria-label={`${zone} brightness`}
