@@ -5,7 +5,7 @@ import Map, {
 import type { Coordinates } from '../../types/map'
 import type { VehicleLocation } from '../../types/vehicle'
 import { placesService } from '../../services/placesService'
-import { compassPoint } from '../../services/sunService'
+import { compassPoint } from '../../services/compass'
 import { Card } from '../ui/Card'
 import { Icon } from '../ui/Icon'
 import { PlacesPanel } from './PlacesPanel'
@@ -236,7 +236,7 @@ function VanMap({ location }: { location: VehicleLocation }) {
       <div className="pointer-events-none absolute inset-3 flex flex-col-reverse items-start justify-end gap-3 *:pointer-events-auto sm:flex-row sm:justify-between">
         {/* Phones have room for the sun or the places, not both. */}
         <div className={showPlaces ? 'max-sm:hidden' : ''}>
-          <SunPanel location={location} bearing={bearing} />
+          <SunPanel location={location} />
         </div>
         <div className="pointer-events-none! flex max-h-full flex-col-reverse gap-3 *:pointer-events-auto max-sm:w-full sm:flex-row sm:items-start">
           {showPlaces && (
@@ -257,7 +257,7 @@ function VanMap({ location }: { location: VehicleLocation }) {
               <Icon name="recenter" />
             </MapButton>
             <MapButton
-              label={`${level ? 'Tilt the map' : 'Reset rotation and tilt'}. Facing ${compassPoint((bearing + 360) % 360)}, tilted ${Math.round(pitch)}°`}
+              label={`${level ? 'Tilt the map' : 'Reset rotation and tilt'}. Facing ${compassPoint(bearing)}, tilted ${Math.round(pitch)}°`}
               onClick={() => map.current?.easeTo({ bearing: 0, pitch: level ? TILT : 0 })}
             >
               <CompassDial bearing={bearing} pitch={pitch} />

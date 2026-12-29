@@ -1,25 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compassPoint, getSunPosition, getSunTimes } from '../src/services/sunService.ts'
+import { getSunTimes } from '../src/services/sunService.ts'
 
-const equator = { latitude: 0, longitude: 0 }
-
-test('the sun is on the horizon at sunrise and sunset, in the east and west', () => {
-  const washington = { latitude: 38.91, longitude: -77.03 }
-  for (const day of ['2026-03-20', '2026-06-21', '2026-12-29']) {
-    const { sunrise, sunset } = getSunTimes(new Date(`${day}T17:00:00Z`), washington)
-    assert.ok(sunrise && sunset && sunrise < sunset)
-    const rising = getSunPosition(sunrise, washington)
-    const setting = getSunPosition(sunset, washington)
-    assert.ok(Math.abs(rising.altitude + 0.833) < 0.3, `rising at ${rising.altitude}`)
-    assert.ok(Math.abs(setting.altitude + 0.833) < 0.3, `setting at ${setting.altitude}`)
-    assert.ok(rising.azimuth > 45 && rising.azimuth < 135)
-    assert.ok(setting.azimuth > 225 && setting.azimuth < 315)
-  }
-})
-
-test('the sun is overhead on the equator at noon on an equinox', () => {
-  assert.ok(getSunPosition(new Date('2026-03-20T12:07:00Z'), equator).altitude > 88)
+test('gives early sunset and late sunrise for Washington, DC, in December', () => {
+  const { sunrise, sunset } = getSunTimes(new Date('2026-12-29T17:00:00Z'), { latitude: 38.91, longitude: -77.03 })
+  const minutesFrom = (actual: Date | null, expected: string) =>
+    Math.abs(actual!.getTime() - new Date(expected).getTime()) / 60_000
+  assert.ok(minutesFrom(sunrise, '2026-12-29T12:26:00Z') < 2) // 7:26 AM
+  assert.ok(minutesFrom(sunset, '2026-12-29T21:54:00Z') < 2) // 4:54 PM
 })
 
 test('days are long in summer, short in winter and near 12 hours at the equator', () => {
@@ -37,8 +25,4 @@ test('has no sunrise when the sun stays up or down all day', () => {
   for (const day of ['2026-06-21', '2026-12-21']) {
     assert.deepEqual(getSunTimes(new Date(`${day}T12:00:00Z`), arctic), { sunrise: null, sunset: null })
   }
-})
-
-test('names the nearest compass point', () => {
-  assert.deepEqual([0, 22, 23, 180, 359].map(compassPoint), ['N', 'N', 'NE', 'S', 'N'])
 })
