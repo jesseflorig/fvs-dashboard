@@ -10,9 +10,11 @@ const NAMED = '* on (instance) group_left (nodename) node_uname_info'
 const QUERIES = {
   ready: 'kube_node_status_condition{condition="Ready",status="true"}',
   cpu: `(1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m]))) ${NAMED}`,
-  memory: `(1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) ${NAMED}`,
+  // The firewall runs FreeBSD, which has no MemAvailable. Free plus inactive is its equivalent.
+  memory: `(1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes or (node_memory_free_bytes + node_memory_inactive_bytes) / node_memory_size_bytes)) ${NAMED}`,
   disk: `(1 - min by (instance) (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"})) ${NAMED}`,
-  alerts: 'ALERTS{alertstate="firing"}',
+  // The firing alerts. The value of each one is the time it started, in seconds.
+  alerts: 'ALERTS_FOR_STATE and ignoring (alertstate) ALERTS{alertstate="firing"}',
   frigate: 'up{job="nvr-node-exporter"}',
   firewallExporter: 'up{job="opnsense-exporter"}',
   // Devices the firewall currently sees. opnsense_up is not used because it reads 0
@@ -43,15 +45,14 @@ function computerStatuses(results: HomelabResults): ComputerStatus[] {
   // The exporter runs in the cluster, so it can be up while the firewall does not answer it.
   const firewall = isUp(firewallExporter) ? firewallDevices.length > 0 : null
 
-  // Only nvr runs node-exporter, so usage is null for the other two.
   return [
-    // Edge has no exporter, so it counts as online while the firewall sees it on the network.
+    { name: 'opnsense', online: firewall, ...usageFor(results, 'opnsense') },
+    // Edge counts as online while the firewall sees it on the network.
     {
       name: 'edge',
       online: firewall ? firewallDevices.some(({ metric }) => metric.ip === EDGE_IP) : null,
       ...usageFor(results, 'edge'),
     },
-    { name: 'opnsense', online: firewall, ...usageFor(results, 'opnsense') },
     { name: 'nvr', online: isUp(frigate), ...usageFor(results, 'nvr') },
   ]
 }
@@ -71,10 +72,11 @@ export function buildSnapshot(results: HomelabResults, fetchedAt: number): Homel
       .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })),
     alerts: results.alerts
       .filter(({ metric }) => metric.alertname !== 'Watchdog')
-      .map(({ metric }) => ({
+      .map(({ metric, value }) => ({
         name: metric.alertname,
         severity: metric.severity ?? 'unknown',
         target: metric.node ?? metric.instance ?? metric.namespace ?? null,
+        startedAt: Number(value[1]) * 1000,
       })),
     watchdogFiring: results.alerts.some(({ metric }) => metric.alertname === 'Watchdog'),
     fetchedAt,

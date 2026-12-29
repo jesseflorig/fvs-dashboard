@@ -1,5 +1,7 @@
 export type OilLevelState = 'OK' | 'Low' | 'Check'
 
+export type Forecast = 'clear' | 'partly-cloudy' | 'cloudy' | 'fog' | 'rain' | 'storm' | 'snow'
+
 export interface VehicleStatus {
   fuelLevel: number | null       // percentage 0–100
   oilLevel: OilLevelState | null
@@ -8,6 +10,7 @@ export interface VehicleStatus {
   mileage: number | null         // miles
   interiorTemp: number | null    // °C
   exteriorTemp: number | null    // °C
+  forecast: Forecast | null      // today's weather where the van is
 }
 
 export interface VehicleLocation {

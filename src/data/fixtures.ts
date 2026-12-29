@@ -9,6 +9,7 @@ export const normalStateFixture: VehicleSnapshot = {
     mileage: 48320,
     interiorTemp: 21,
     exteriorTemp: 14,
+    forecast: 'partly-cloudy',
   },
   location: {
     latitude: 38.910057,
@@ -27,6 +28,7 @@ export const warningStateFixture: VehicleSnapshot = {
     mileage: 48320,
     interiorTemp: 19,
     exteriorTemp: 9,
+    forecast: 'rain',
   },
   location: {
     latitude: 38.910057,

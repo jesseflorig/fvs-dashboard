@@ -8,7 +8,7 @@ network and over Tailscale.
 | Fleet 1 (default) | Lights, climate, door lock, vehicle status and presence | Sample only. Controls do not operate the van yet. |
 | Vanlab | Edge, firewall, Frigate, node and alert status, plus service links | Live from Prometheus |
 | Cameras | The four exterior cameras. Each opens its live feed in Home Assistant. | Live from Frigate |
-| Map | Van location | Sample only |
+| Map | Van location, sun times, 3D buildings, saved places and a city brief | Sample location. The brief comes from Wikipedia, Wikidata and Wikimedia Commons, looked up by city name. Places are saved in each browser. |
 | Settings | Navigation bar position: left, right, top or bottom (default) | Saved in each browser |
 
 ## Getting started
