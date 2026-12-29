@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import Map, { Marker, type MapSourceDataEvent } from 'react-map-gl/maplibre'
 import type { VehicleLocation } from '../../types/vehicle'
+import { Card } from '../ui/Card'
 import { Icon } from '../ui/Icon'
 
 const MAP_STYLE = 'https://tiles.openfreemap.org/styles/fiord'
@@ -43,33 +44,35 @@ export function LocationPanel({ location }: LocationPanelProps) {
 
   if (!isValid) {
     return (
-      <div className="h-full rounded-3xl glass flex items-center justify-center">
-        <span className="text-sm text-gray-300">Location unavailable</span>
-      </div>
+      <Card title="Location" className="h-full">
+        <p className="flex flex-1 items-center justify-center text-sm text-gray-300">Location unavailable</p>
+      </Card>
     )
   }
 
   return (
-    <div className="h-full overflow-hidden rounded-3xl">
-      <Map
-        initialViewState={{
-          longitude: location.longitude,
-          latitude: location.latitude,
-          zoom: 16,
-        }}
-        style={{ width: '100%', height: '100%' }}
-        mapStyle={MAP_STYLE}
-        attributionControl={{ compact: true }}
-        onSourceData={collapseCredits}
-      >
-        <Marker
-          longitude={location.longitude}
-          latitude={location.latitude}
-          anchor="bottom"
+    <Card title={location.label ?? 'Location'} className="h-full">
+      <div className="min-h-0 flex-1 overflow-hidden rounded-2xl">
+        <Map
+          initialViewState={{
+            longitude: location.longitude,
+            latitude: location.latitude,
+            zoom: 16,
+          }}
+          style={{ width: '100%', height: '100%' }}
+          mapStyle={MAP_STYLE}
+          attributionControl={{ compact: true }}
+          onSourceData={collapseCredits}
         >
-          <VanPin />
-        </Marker>
-      </Map>
-    </div>
+          <Marker
+            longitude={location.longitude}
+            latitude={location.latitude}
+            anchor="bottom"
+          >
+            <VanPin />
+          </Marker>
+        </Map>
+      </div>
+    </Card>
   )
 }
