@@ -83,7 +83,7 @@ function ClusterStatus({ snapshot }: { snapshot: HomelabSnapshot }) {
   return (
     <>
       {(alerts.length > 0 || !watchdogFiring) && (
-        <Card title="Needs attention">
+        <Card title="Needs attention" icon={<Icon name="yield" className="size-5 text-warning-300" />}>
           <ul className="space-y-2 text-gray-200">
             {!watchdogFiring && <li>Alerting may be down: the Watchdog test alert is not firing.</li>}
             {alerts.map((alert, index) => (
