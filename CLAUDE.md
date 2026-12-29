@@ -38,7 +38,8 @@ npm run lint    # Not working: eslint is not installed or configured
 ## Git Workflow
 
 Gitea is authoritative. GitHub is a public copy of `main`. Treat everything merged to `main`,
-including its full commit history, as public. The workflow matches the `vanlab` repository.
+including its full commit history, as public. The workflow matches the `vanlab` repository,
+except that `make sync` here also deploys.
 
 1. Branch from current `main` as `NNN-short-description`. Commit only on feature branches.
 2. Review every outgoing commit for secrets and private data.
@@ -46,14 +47,27 @@ including its full commit history, as public. The workflow matches the `vanlab` 
 4. With merge and publication approval, `make merge` merges the reviewed branch on Gitea and
    runs `make sync`. After a web merge, run `make sync` yourself.
 5. `make sync` needs a clean worktree. It switches to `main`, fast-forwards from Gitea and
-   publishes that commit to GitHub. If GitHub is unreachable, run it again later.
+   publishes that commit to GitHub, then runs `make deploy`. If GitHub is unreachable, run it
+   again later, or run `make deploy` to ship without waiting for GitHub.
 6. `make mirror-check` compares local, Gitea and GitHub `main` without changing anything.
 7. Delete merged local branches with `git branch -d`. Ask before deleting remote branches.
 
 Never bypass hooks, force-push or push feature branches to GitHub. If the two `main` branches
 diverge, inspect the extra commits instead of forcing a sync.
 
-Workflow tests: `python3 -m unittest tests.test_git_workflow`
+Workflow tests: `python3 -m unittest tests.test_git_workflow tests.test_deploy`
+
+## Deployment
+
+`make deploy` tests and builds the current Gitea `main`, then commits the compressed site and the
+manifests in `deploy/` to the `deploy` branch on Gitea. Argo CD watches that branch. Local and
+unmerged changes never ship. Do not edit `deploy` by hand or push it to GitHub.
+
+- Preview the output: `bash scripts/deploy.sh render HEAD <new-folder>`
+- Undo a release: revert it on `main`, then run `make sync`.
+- The site is served from ConfigMaps, which are limited to 1 MiB each. The build fails if it
+  outgrows them.
+- Files in `public/` subfolders are not mounted. Add a volume in `deploy/deployment.yaml` first.
 
 ## Code Style
 
