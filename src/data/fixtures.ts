@@ -11,9 +11,9 @@ export const normalStateFixture: VehicleSnapshot = {
     exteriorTemp: 14,
   },
   location: {
-    latitude: 38.91001, 
-    longitude: -77.03086,
-    label: '1511 Kingman Pl NW',
+    latitude: 36.0544,
+    longitude: -112.1401,
+    label: 'Sample location',
   },
   fetchedAt: new Date().toISOString(),
 }
@@ -29,9 +29,9 @@ export const warningStateFixture: VehicleSnapshot = {
     exteriorTemp: 9,
   },
   location: {
-    latitude: 38.91001, 
-    longitude: -77.03086,
-    label: '1511 Kingman Pl NW',
+    latitude: 36.0544,
+    longitude: -112.1401,
+    label: 'Sample location',
   },
   fetchedAt: new Date().toISOString(),
 }

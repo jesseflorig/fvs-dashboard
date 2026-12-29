@@ -17,7 +17,9 @@ src/
 ├── services/       # Service layer (vehicleService.ts)
 ├── components/
 │   ├── ui/         # Untitled UI primitives
-│   └── panels/     # Dashboard status panels
+│   ├── shell/      # Dock and status bar
+│   ├── views/      # Van, Homelab and Map
+│   └── panels/     # Map panel
 ├── App.tsx
 └── main.tsx
 specs/              # Feature specs, plans, and research
@@ -29,14 +31,15 @@ dist/               # Build output (static assets)
 ```bash
 npm run dev     # Start dev server
 npm run build   # Build to dist/
-npm run lint    # Lint
+npm test        # Logic tests (Node built-in runner)
+npm run lint    # Not working: eslint is not installed or configured
 ```
 
 ## Code Style
 
 - TypeScript strict mode — no `any` without explicit justification comment
 - All data shapes defined in `src/types/` before implementation
-- Components call `vehicleService.getSnapshot()` — never import fixtures directly
+- Components read data through `src/services/` — never import fixtures directly
 - Follow Untitled UI design tokens (color, spacing, typography) for all UI
 
 ## Recent Changes

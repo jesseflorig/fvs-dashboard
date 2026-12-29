@@ -37,14 +37,14 @@ export function LocationPanel({ location }: LocationPanelProps) {
 
   if (!isValid) {
     return (
-      <div className="h-full rounded-xl border border-gray-200 bg-gray-50 flex items-center justify-center">
+      <div className="h-full rounded-3xl bg-gray-900 flex items-center justify-center">
         <span className="text-sm text-gray-400">Location unavailable</span>
       </div>
     )
   }
 
   return (
-    <div className="h-full rounded-xl border border-gray-200 overflow-hidden">
+    <div className="h-full overflow-hidden rounded-3xl">
       <Map
         initialViewState={{
           longitude: location.longitude,
