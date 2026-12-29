@@ -1,4 +1,5 @@
-import Map, { Marker } from 'react-map-gl/maplibre'
+import { useRef } from 'react'
+import Map, { Marker, type MapSourceDataEvent } from 'react-map-gl/maplibre'
 import type { VehicleLocation } from '../../types/vehicle'
 import { Icon } from '../ui/Icon'
 
@@ -25,6 +26,18 @@ interface LocationPanelProps {
 }
 
 export function LocationPanel({ location }: LocationPanelProps) {
+  const creditsCollapsed = useRef(false)
+
+  // MapLibre always opens the map credits first and has no option to start collapsed.
+  // Close them once, when they first appear, so the info button works normally afterwards.
+  function collapseCredits({ target }: MapSourceDataEvent) {
+    if (creditsCollapsed.current) return
+    const credits = target.getContainer().querySelector('.maplibregl-compact-show')
+    if (!credits) return
+    credits.classList.remove('maplibregl-compact-show')
+    creditsCollapsed.current = true
+  }
+
   const isValid =
     location !== null && isValidCoordinate(location.latitude, location.longitude)
 
@@ -46,6 +59,8 @@ export function LocationPanel({ location }: LocationPanelProps) {
         }}
         style={{ width: '100%', height: '100%' }}
         mapStyle={MAP_STYLE}
+        attributionControl={{ compact: true }}
+        onSourceData={collapseCredits}
       >
         <Marker
           longitude={location.longitude}
