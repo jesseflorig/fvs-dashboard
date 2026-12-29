@@ -2,14 +2,17 @@ export interface ServiceLink {
   name: string
   purpose: string
   url: string
+  brandColor: string
 }
 
+// Brand colors from Simple Icons. Two logos are black, which would not show here: Frigate
+// uses white, its logo color on dark, and Vaultwarden the blue of Bitwarden, whose apps it serves.
 export const SERVICE_LINKS: ServiceLink[] = [
-  { name: 'Home Assistant', purpose: 'Automation', url: 'https://hass.fleet1.lan' },
-  { name: 'Frigate', purpose: 'Cameras', url: 'https://frigate.fleet1.lan' },
-  { name: 'Grafana', purpose: 'Metrics', url: 'https://grafana.fleet1.lan' },
-  { name: 'Argo CD', purpose: 'Deployments', url: 'https://argocd.fleet1.lan' },
-  { name: 'Gitea', purpose: 'Code', url: 'https://gitea.fleet1.lan' },
-  { name: 'Node-RED', purpose: 'Flows', url: 'https://node-red.fleet1.lan' },
-  { name: 'Vaultwarden', purpose: 'Passwords', url: 'https://vault.fleet1.lan' },
+  { name: 'Home Assistant', purpose: 'Automation', url: 'https://hass.fleet1.lan', brandColor: '#18BCF2' },
+  { name: 'Frigate', purpose: 'Cameras', url: 'https://frigate.fleet1.lan', brandColor: '#FFFFFF' },
+  { name: 'Grafana', purpose: 'Metrics', url: 'https://grafana.fleet1.lan', brandColor: '#F46800' },
+  { name: 'Argo CD', purpose: 'Deployments', url: 'https://argocd.fleet1.lan', brandColor: '#EF7B4D' },
+  { name: 'Gitea', purpose: 'Code', url: 'https://gitea.fleet1.lan', brandColor: '#609926' },
+  { name: 'Node-RED', purpose: 'Flows', url: 'https://node-red.fleet1.lan', brandColor: '#8F0000' },
+  { name: 'Vaultwarden', purpose: 'Passwords', url: 'https://vault.fleet1.lan', brandColor: '#175DDC' },
 ]
