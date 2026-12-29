@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { CityBrief } from '../../types/city'
 import { cityService } from '../../services/cityService'
 import { Card } from '../ui/Card'
+import { Icon } from '../ui/Icon'
 
 const RETRY_MS = 30_000
 
@@ -71,21 +72,17 @@ function Brief({ brief }: { brief: CityBrief }) {
       )}
       {brief.wikidataId && <Facts wikidataId={brief.wikidataId} />}
       <p className="leading-relaxed text-gray-200">{brief.summary}</p>
-      <p className="text-xs text-gray-300">
-        From{' '}
-        <a href={brief.url} target="_blank" rel="noreferrer" className="underline hover:text-white">
-          “{brief.title}” on Wikipedia
-        </a>
-        ,{' '}
-        <a
-          href="https://creativecommons.org/licenses/by-sa/4.0/"
-          target="_blank"
-          rel="noreferrer"
-          className="underline hover:text-white"
-        >
-          CC BY-SA 4.0
-        </a>
-      </p>
+      <a
+        href={brief.url}
+        target="_blank"
+        rel="noreferrer"
+        title={`“${brief.title}” on Wikipedia. Text is licensed under CC BY-SA 4.0.`}
+        className="inline-flex items-center gap-1 text-xs hover:text-white"
+      >
+        Wikipedia
+        <Icon name="external" className="size-3.5" />
+        <span className="sr-only">(opens in a new tab)</span>
+      </a>
     </>
   )
 }
