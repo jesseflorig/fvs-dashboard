@@ -8,7 +8,7 @@ const PATHS = {
   moon: 'M20 14.5A8.5 8.5 0 1 1 9.5 4 7 7 0 0 0 20 14.5',
   locked: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3',
   unlocked: 'M6 11h12v9H6zM8 11V7a4 4 0 0 1 7.5-2',
-  battery: 'M3 8h15v8H3zM21 11v2M7 11v2m4-2v2',
+  bolt: 'M13 3 5 14h6l-1 7 8-11h-6z',
   fuel: 'M5 20V5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v15M3 20h13M8 8h3m3 4h2a1 1 0 0 1 1 1v3a1.5 1.5 0 0 0 3 0V9l-3-3',
   droplet: 'M12 3.5s6 6 6 10.5a6 6 0 0 1-12 0c0-4.5 6-10.5 6-10.5',
   thermometer: 'M14 13.5V5a2 2 0 0 0-4 0v8.5a4 4 0 1 0 4 0M12 9v8',

@@ -34,7 +34,7 @@ function VehicleStats({ status }: { status: VehicleSnapshot['status'] }) {
   const { fuelLevel, batteryVoltage, oilLevel } = status
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
-      <Stat icon="battery" label="Battery" value={show(batteryVoltage, v => `${v.toFixed(1)} V`)}
+      <Stat icon="bolt" label="Battery" value={show(batteryVoltage, v => `${v.toFixed(1)} V`)}
         warning={batteryVoltage !== null && batteryVoltage < THRESHOLDS.batteryWarningBelow} />
       <Stat icon="fuel" label="Fuel" value={show(fuelLevel, v => `${v}%`)}
         warning={fuelLevel !== null && fuelLevel < THRESHOLDS.fuelWarningBelow} />
