@@ -1,11 +1,13 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import type { ClimateMode } from '../../types/controls'
 import type { VehicleSnapshot } from '../../types/vehicle'
+import { presenceService } from '../../services/presenceService'
 import { TARGET_MAX_F, TARGET_MIN_F, vanControlService } from '../../services/vanControlService'
 import { THRESHOLDS, vehicleService } from '../../services/vehicleService'
 import { Card } from '../ui/Card'
 import { Icon } from '../ui/Icon'
 import { LightTile } from '../ui/LightTile'
+import { PersonCard } from '../ui/PersonCard'
 import { SegmentedControl } from '../ui/SegmentedControl'
 import { Stat } from '../ui/Stat'
 
@@ -21,6 +23,8 @@ const CLIMATE_TINTS: Record<ClimateMode, string> = {
   heat: '[--glass-tint:linear-gradient(to_top,rgb(240_68_56/0.55),transparent_75%)]',
   cool: '[--glass-tint:linear-gradient(to_bottom,rgb(34_204_238/0.4),transparent_75%)]',
 }
+
+const AVATAR_COLORS = ['bg-primary-600', 'bg-success-700', 'bg-warning-700']
 
 const BUTTON = 'min-h-11 cursor-pointer rounded-full glass-tile font-medium text-white hover:bg-white/15 disabled:opacity-30'
 
@@ -125,6 +129,13 @@ export function VanView() {
           </Card>
         </div>
       </div>
+      <Card title="Presence">
+        <div className="grid gap-3 sm:grid-cols-3">
+          {presenceService.getPeople().map((person, index) => (
+            <PersonCard key={person.id} person={person} avatarColor={AVATAR_COLORS[index % AVATAR_COLORS.length]} />
+          ))}
+        </div>
+      </Card>
     </div>
   )
 }

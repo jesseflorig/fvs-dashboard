@@ -5,7 +5,7 @@ network and over Tailscale.
 
 | View | Contents | Data |
 |---|---|---|
-| Fleet 1 (default) | Lights, climate, door lock and vehicle status | Sample only. Controls do not operate the van yet. |
+| Fleet 1 (default) | Lights, climate, door lock, vehicle status and presence | Sample only. Controls do not operate the van yet. |
 | Vanlab | Edge, firewall, Frigate, node and alert status, plus service links | Live from Prometheus |
 | Cameras | The four exterior cameras. Each opens its live feed in Home Assistant. | Live from Frigate |
 | Map | Van location | Sample only |
