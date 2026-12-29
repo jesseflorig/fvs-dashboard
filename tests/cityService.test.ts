@@ -143,16 +143,26 @@ test('lists places to visit by popularity and drops the rest', async () => {
     ['Park High School', 'School near a park'],
     ['KXYZ', 'Radio station'],
     ['No description', undefined],
+    ['Unplaced Museum', 'Museum'],
   ]
-  const order = [2, 1, 3, 4, 5, 6, 7]
+  const order = [2, 1, 3, 4, 5, 6, 7, 8]
   let requested = ''
   globalThis.fetch = async url => {
     requested = new URL(String(url)).searchParams.get('gsrsearch')!
-    const pages = found.map(([title, description], i) => ({ index: order[i], title, description, fullurl: `https://w/${i}` }))
+    const pages = found.map(([title, description], i) => ({
+      index: order[i],
+      title,
+      description,
+      fullurl: `https://w/${i}`,
+      ...(title !== 'Unplaced Museum' && { coordinates: [{ lat: 38 + i, lon: -109 }] }),
+    }))
     return Response.json({ query: { pages } })
   }
   const places = await cityService.getNearby('Moab, Utah')
-  assert.deepEqual(places.map(place => place.title), ['First Museum', 'Second Arch'])
+  assert.deepEqual(places.map(place => [place.title, place.latitude, place.longitude]), [
+    ['First Museum', 39, -109],
+    ['Second Arch', 38, -109],
+  ])
   assert.equal(requested, 'neartitle:"15km,Moab, Utah"')
   globalThis.fetch = async () => Response.json({ batchcomplete: true })
   assert.deepEqual(await cityService.getNearby('Empty'), [])

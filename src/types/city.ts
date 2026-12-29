@@ -1,3 +1,5 @@
+import type { Coordinates } from './map'
+
 export interface CityBrief {
   title: string
   summary: string
@@ -18,7 +20,7 @@ export interface CityDetails {
   bannerUrl: string | null
 }
 
-export interface NearbyPlace {
+export interface NearbyPlace extends Coordinates {
   title: string
   description: string
   url: string

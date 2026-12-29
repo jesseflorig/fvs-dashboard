@@ -32,6 +32,7 @@ interface SearchPage {
   title: string
   description?: string
   fullurl: string
+  coordinates?: { lat: number; lon: number }[]
 }
 
 const PROPERTY = {
@@ -177,16 +178,22 @@ export const cityService = {
       gsrsearch: `neartitle:"${NEARBY_RADIUS},${title.replace(/"/g, '')}"`,
       gsrqiprofile: 'popular_inclinks_pv',
       gsrlimit: '50',
-      prop: 'description|info',
+      prop: 'description|info|coordinates',
       inprop: 'url',
+      colimit: 'max',
     })
     const body = await getJson<{ query?: { pages: SearchPage[] } }>(`${SEARCH_URL}&${search}`, 'Wikipedia')
     const places = (body.query?.pages ?? [])
       .sort((a, b) => a.index - b.index)
       .filter(({ title: name, description = '' }) =>
         WORTH_A_VISIT.test(description) && !NOT_A_VISIT.test(`${name} ${description}`))
+      .flatMap(({ title: name, description = '', fullurl, coordinates }) => {
+        const spot = coordinates?.[0]
+        return spot
+          ? [{ title: name, description, url: fullurl, latitude: spot.lat, longitude: spot.lon }]
+          : []
+      })
       .slice(0, NEARBY_LIMIT)
-      .map(({ title: name, description = '', fullurl }) => ({ title: name, description, url: fullurl }))
     nearbyCache.set(title, places)
     return places
   },

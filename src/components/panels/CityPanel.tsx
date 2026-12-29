@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
-import type { CityBrief, CityDetails } from '../../types/city'
+import type { CityBrief, CityDetails, NearbyPlace } from '../../types/city'
+import type { Coordinates } from '../../types/map'
 import { cityService } from '../../services/cityService'
+import { distanceMiles, formatDistance } from '../../services/placesService'
 import { Card } from '../ui/Card'
 import { Icon } from '../ui/Icon'
 
@@ -66,19 +68,45 @@ function Facts({ details }: { details: CityDetails }) {
   )
 }
 
-function Nearby({ title }: { title: string }) {
+interface NearbyControls {
+  /** Distances are measured from here. */
+  from: Coordinates
+  shown: NearbyPlace | null
+  onShow: (place: NearbyPlace) => void
+}
+
+function Nearby({ title, from, shown, onShow }: { title: string } & NearbyControls) {
   const result = useLookup(title, cityService.getNearby)
   if (result.status !== 'ready' || result.data.length === 0) return null
 
   return (
     <div>
       <h3 className="mb-1 font-semibold text-white">Nearby</h3>
-      <ul className="space-y-2">
+      <ul className="space-y-1">
         {result.data.map(place => (
-          <li key={place.url}>
-            <a href={place.url} target="_blank" rel="noreferrer" className="block hover:text-white">
+          <li key={place.url} className="flex items-center">
+            <button
+              type="button"
+              aria-pressed={place.url === shown?.url}
+              title="Show on the map"
+              onClick={() => onShow(place)}
+              className={`-ml-2 min-h-11 min-w-0 flex-1 cursor-pointer rounded-xl px-2 py-1 text-left hover:bg-white/15 ${
+                place.url === shown?.url ? 'bg-white/10' : ''
+              }`}
+            >
               <span className="font-medium text-gray-200">{place.title}</span>
-              <span className="block text-xs">{place.description}</span>
+              <span className="block text-xs">
+                {formatDistance(distanceMiles(from, place))} · {place.description}
+              </span>
+            </button>
+            <a
+              href={place.url}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={`${place.title} on Wikipedia (opens in a new tab)`}
+              className="flex size-11 shrink-0 items-center justify-center rounded-xl hover:bg-white/15 hover:text-white"
+            >
+              <Icon name="external" className="size-4" />
             </a>
           </li>
         ))}
@@ -116,13 +144,13 @@ function Photo({ brief, bannerUrl }: { brief: CityBrief; bannerUrl: string | nul
 }
 
 /** Everything but the text is extra, so it stays hidden when it can't be loaded. */
-function Brief({ brief, details }: { brief: CityBrief; details: CityDetails | null }) {
+function Brief({ brief, details, nearby }: { brief: CityBrief; details: CityDetails | null; nearby: NearbyControls }) {
   return (
     <>
       <Photo brief={brief} bannerUrl={details?.bannerUrl ?? null} />
       {details && <Facts details={details} />}
       <p className="leading-relaxed text-gray-200">{brief.summary}</p>
-      <Nearby title={brief.title} />
+      <Nearby title={brief.title} {...nearby} />
       <div className="flex flex-wrap gap-x-4 gap-y-2">
         <ExternalLink
           href={brief.url}
@@ -137,27 +165,27 @@ function Brief({ brief, details }: { brief: CityBrief; details: CityDetails | nu
   )
 }
 
-function DetailedBrief({ brief, wikidataId }: { brief: CityBrief; wikidataId: string }) {
+function DetailedBrief({ brief, wikidataId, nearby }: { brief: CityBrief; wikidataId: string; nearby: NearbyControls }) {
   const result = useLookup(wikidataId, cityService.getDetails)
   // Waiting avoids swapping one photo for another.
   if (result.status === 'loading') return <p className="px-1">Loading…</p>
-  return <Brief brief={brief} details={result.status === 'ready' ? result.data : null} />
+  return <Brief brief={brief} details={result.status === 'ready' ? result.data : null} nearby={nearby} />
 }
 
-export function CityPanel({ city }: { city: string }) {
+export function CityPanel({ city, ...nearby }: { city: string } & NearbyControls) {
   const result = useLookup(city, cityService.getBrief)
 
   return (
     <Card title={`About ${city}`} className="lg:h-full">
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto text-sm text-gray-300">
+      <div className="-mx-2 min-h-0 flex-1 space-y-3 overflow-y-auto px-2 text-sm text-gray-300">
         {result.status === 'loading' && <p className="px-1">Loading…</p>}
         {result.status === 'failed' && (
           <p role="alert" className="px-1">Can’t reach Wikipedia. Retrying every 30 seconds.</p>
         )}
         {result.status === 'ready' &&
           (result.data ? (result.data.wikidataId
-            ? <DetailedBrief brief={result.data} wikidataId={result.data.wikidataId} />
-            : <Brief brief={result.data} details={null} />) : <p className="px-1">No Wikipedia article found.</p>)}
+            ? <DetailedBrief brief={result.data} wikidataId={result.data.wikidataId} nearby={nearby} />
+            : <Brief brief={result.data} details={null} nearby={nearby} />) : <p className="px-1">No Wikipedia article found.</p>)}
       </div>
     </Card>
   )

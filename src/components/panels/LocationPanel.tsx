@@ -1,7 +1,8 @@
-import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import Map, {
   Layer, Marker, ScaleControl, type LayerProps, type LngLat, type MapRef,
 } from 'react-map-gl/maplibre'
+import type { NearbyPlace } from '../../types/city'
 import type { Coordinates } from '../../types/map'
 import type { VehicleLocation } from '../../types/vehicle'
 import { placesService } from '../../services/placesService'
@@ -14,6 +15,7 @@ import { useLongPress } from './useLongPress'
 
 const MAP_STYLE = 'https://tiles.openfreemap.org/styles/fiord'
 const ZOOM = 16
+const SPOT_ZOOM = 14.5 // wider, so parks and trails fit
 const TILT = 45 // degrees
 
 // Heights come with the map data already loaded for MAP_STYLE.
@@ -48,11 +50,11 @@ function VanPin() {
   )
 }
 
-function PlacePin({ name }: { name: string }) {
+function PlacePin({ name, color = 'fill-warning-700' }: { name: string; color?: string }) {
   return (
     <div className="flex flex-col items-center drop-shadow-lg">
-      <span className="max-w-32 truncate rounded-full bg-gray-900 px-2 py-0.5 text-xs font-medium text-white">{name}</span>
-      <Icon name="pin" className="size-7 fill-warning-700 text-white" />
+      <span className="max-w-52 truncate rounded-full bg-gray-900 px-2 py-0.5 text-xs font-medium text-white">{name}</span>
+      <Icon name="pin" className={`size-7 text-white ${color}`} />
     </div>
   )
 }
@@ -131,9 +133,12 @@ function MapCredits() {
 
 interface LocationPanelProps {
   location: VehicleLocation | null
+  /** A nearby place to fly to and mark. */
+  spot?: NearbyPlace | null
+  onLeaveSpot?: () => void
 }
 
-export function LocationPanel({ location }: LocationPanelProps) {
+export function LocationPanel({ location, spot = null, onLeaveSpot }: LocationPanelProps) {
   const isValid =
     location !== null && isValidCoordinate(location.latitude, location.longitude)
 
@@ -152,12 +157,18 @@ export function LocationPanel({ location }: LocationPanelProps) {
       action={<MapCredits />}
       className="h-full"
     >
-      <VanMap location={location} />
+      <VanMap location={location} spot={spot} onLeaveSpot={onLeaveSpot} />
     </Card>
   )
 }
 
-function VanMap({ location }: { location: VehicleLocation }) {
+interface VanMapProps {
+  location: VehicleLocation
+  spot: NearbyPlace | null
+  onLeaveSpot?: () => void
+}
+
+function VanMap({ location, spot, onLeaveSpot }: VanMapProps) {
   const map = useRef<MapRef>(null)
   const places = useSyncExternalStore(placesService.subscribe, placesService.getState)
   const [bearing, setBearing] = useState(0)
@@ -169,6 +180,15 @@ function VanMap({ location }: { location: VehicleLocation }) {
 
   function flyTo({ latitude, longitude }: Coordinates) {
     map.current?.flyTo({ center: [longitude, latitude], zoom: ZOOM })
+  }
+
+  useEffect(() => {
+    if (spot) map.current?.flyTo({ center: [spot.longitude, spot.latitude], zoom: SPOT_ZOOM })
+  }, [spot])
+
+  function returnToVan() {
+    flyTo(location)
+    onLeaveSpot?.()
   }
 
   function stopAdding() {
@@ -227,6 +247,11 @@ function VanMap({ location }: { location: VehicleLocation }) {
               <PlacePin name={place.name} />
             </Marker>
           ))}
+          {spot && (
+            <Marker longitude={spot.longitude} latitude={spot.latitude} anchor="bottom">
+              <PlacePin name={spot.title} color="fill-success-700" />
+            </Marker>
+          )}
           {draft && (
             <Marker longitude={draft.longitude} latitude={draft.latitude} anchor="bottom">
               <PlacePin name="New place" />
@@ -258,7 +283,7 @@ function VanMap({ location }: { location: VehicleLocation }) {
             />
           )}
           <div className="flex shrink-0 flex-wrap gap-1 sm:flex-col sm:gap-2">
-            <MapButton label="Center on the van" onClick={() => flyTo(location)}>
+            <MapButton label="Center on the van" onClick={returnToVan}>
               <Icon name="recenter" />
             </MapButton>
             <MapButton
