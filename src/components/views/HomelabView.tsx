@@ -5,6 +5,7 @@ import { homelabService } from '../../services/homelabService'
 import { Card } from '../ui/Card'
 import { Icon } from '../ui/Icon'
 import { Meter } from '../ui/Meter'
+import { StatusLabel } from '../ui/StatusLabel'
 
 const REFRESH_MS = 30_000
 
@@ -39,16 +40,6 @@ function useHomelab() {
   return { snapshot, error }
 }
 
-function StatusLabel({ ok, children }: { ok: boolean | null; children: string }) {
-  const color = ok === null ? 'text-warning-400' : ok ? 'text-success-400' : 'text-error-400'
-  return (
-    <span className={`flex shrink-0 items-center gap-1 text-sm ${color}`}>
-      <Icon name={ok ? 'check' : 'alert'} className="size-4" />
-      {children}
-    </span>
-  )
-}
-
 function UsageMeters({ cpu, memory, disk }: ResourceUsage) {
   return (
     <>
@@ -65,7 +56,9 @@ function ComputerCard({ computer }: { computer: ComputerStatus }) {
     <div className="space-y-3 rounded-2xl glass-tile p-4">
       <div className="flex items-center justify-between gap-2">
         <h3 className="font-semibold uppercase text-white">{name}</h3>
-        <StatusLabel ok={online}>{online === null ? 'No data' : online ? 'Online' : 'Offline'}</StatusLabel>
+        <StatusLabel tone={online === null ? 'warning' : online ? 'good' : 'bad'}>
+          {online === null ? 'No data' : online ? 'Online' : 'Offline'}
+        </StatusLabel>
       </div>
       <UsageMeters {...computer} />
     </div>
@@ -77,7 +70,7 @@ function NodeCard({ node }: { node: NodeStatus }) {
     <div className="space-y-3 rounded-2xl glass-tile p-4">
       <div className="flex items-center justify-between">
         <h3 className="font-semibold uppercase text-white">{node.name}</h3>
-        <StatusLabel ok={node.ready}>{node.ready ? 'Ready' : 'Not ready'}</StatusLabel>
+        <StatusLabel tone={node.ready ? 'good' : 'bad'}>{node.ready ? 'Online' : 'Not ready'}</StatusLabel>
       </div>
       <UsageMeters {...node} />
     </div>
@@ -135,8 +128,15 @@ export function HomelabView() {
       {!snapshot && !error && <p className="py-10 text-center text-gray-300">Loading cluster status…</p>}
       <Card title="Services">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
-          {SERVICE_LINKS.map(({ name, purpose, url }) => (
-            <a key={url} href={url} target="_blank" rel="noreferrer" className="rounded-2xl glass-tile p-4 hover:bg-white/15">
+          {SERVICE_LINKS.map(({ name, purpose, url, brandColor }) => (
+            <a
+              key={url}
+              href={url}
+              target="_blank"
+              rel="noreferrer"
+              style={{ backgroundImage: `linear-gradient(to left, ${brandColor}59, transparent 65%)` }} // 59 is 35% opacity
+              className="rounded-2xl glass-tile p-4 hover:bg-white/15"
+            >
               <span className="block font-semibold text-white">{name}</span>
               <span className="text-sm text-gray-300">{purpose}</span>
             </a>

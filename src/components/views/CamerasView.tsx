@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import type { Camera } from '../../types/camera'
 import { cameraService } from '../../services/cameraService'
 import { Icon } from '../ui/Icon'
+import { StatusLabel, type StatusTone } from '../ui/StatusLabel'
 
 const NEXT_FRAME_MS = 200 // the cameras send Frigate 5 frames a second
 const RETRY_MS = 5000
@@ -44,8 +45,15 @@ function useFeed(id: string) {
   return { src, status, onLoad, onError }
 }
 
+const STATUS_LABELS: Record<FeedStatus, { text: string; tone: StatusTone }> = {
+  loading: { text: 'Connecting', tone: 'neutral' },
+  live: { text: 'Live', tone: 'good' },
+  failed: { text: 'No signal', tone: 'bad' },
+}
+
 function CameraCard({ camera }: { camera: Camera }) {
   const { src, status, onLoad, onError } = useFeed(camera.id)
+  const { text, tone } = STATUS_LABELS[status]
 
   return (
     <a
@@ -54,7 +62,10 @@ function CameraCard({ camera }: { camera: Camera }) {
       rel="noreferrer"
       className="rounded-2xl glass p-3 hover:bg-white/15"
     >
-      <h2 className="mb-2 truncate text-sm font-semibold uppercase text-white">{camera.name}</h2>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h2 className="truncate text-sm font-semibold uppercase text-white">{camera.name}</h2>
+        <StatusLabel tone={tone} pulse={status === 'live'} dotOnlyOnPhones>{text}</StatusLabel>
+      </div>
       <div className="relative aspect-video overflow-hidden rounded-xl bg-gray-900">
         {/* The 4:3 picture is a squeezed widescreen one, so stretch it back to 16:9. */}
         <img

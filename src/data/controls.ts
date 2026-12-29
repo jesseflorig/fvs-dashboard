@@ -10,6 +10,7 @@ export const sampleControls: VanControls = {
     { id: 'bathroom', name: 'Bathroom', zone: 'Bathroom', on: false, brightness: 60 },
     { id: 'garage', name: 'Garage', zone: 'Garage', on: false, brightness: 100 },
   ],
+  nightMode: false,
   climate: { mode: 'heat', targetF: 68 },
   doorLocked: true,
 }

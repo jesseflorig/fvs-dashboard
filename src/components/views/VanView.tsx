@@ -15,6 +15,13 @@ const MODES: { id: ClimateMode; label: string }[] = [
   { id: 'cool', label: 'Cool' },
 ]
 
+// Heat rises from the bottom in error-500. Cold air falls from the top in Untitled UI cyan-400.
+const CLIMATE_TINTS: Record<ClimateMode, string> = {
+  off: '',
+  heat: '[--glass-tint:linear-gradient(to_top,rgb(240_68_56/0.55),transparent_75%)]',
+  cool: '[--glass-tint:linear-gradient(to_bottom,rgb(34_204_238/0.4),transparent_75%)]',
+}
+
 const BUTTON = 'min-h-11 cursor-pointer rounded-full glass-tile font-medium text-white hover:bg-white/15 disabled:opacity-30'
 
 function show(value: number | null, format: (value: number) => string): string {
@@ -27,20 +34,20 @@ function VehicleStats({ status }: { status: VehicleSnapshot['status'] }) {
   const { fuelLevel, batteryVoltage, oilLevel } = status
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
-      <Stat label="Battery" value={show(batteryVoltage, v => `${v.toFixed(1)} V`)}
+      <Stat icon="bolt" label="Battery" value={show(batteryVoltage, v => `${v.toFixed(1)} V`)}
         warning={batteryVoltage !== null && batteryVoltage < THRESHOLDS.batteryWarningBelow} />
-      <Stat label="Fuel" value={show(fuelLevel, v => `${v}%`)}
+      <Stat icon="fuel" label="Fuel" value={show(fuelLevel, v => `${v}%`)}
         warning={fuelLevel !== null && fuelLevel < THRESHOLDS.fuelWarningBelow} />
-      <Stat label="Oil" value={oilLevel ?? 'No data'} warning={oilLevel === 'Low' || oilLevel === 'Check'} />
-      <Stat label="Inside" value={show(status.interiorTemp, fahrenheit)} />
-      <Stat label="Outside" value={show(status.exteriorTemp, fahrenheit)} />
-      <Stat label="Mileage" value={show(status.mileage, v => `${v.toLocaleString()} mi`)} />
+      <Stat icon="droplet" label="Oil" value={oilLevel ?? 'No data'} warning={oilLevel === 'Low' || oilLevel === 'Check'} />
+      <Stat icon="thermometer" label="Inside" value={show(status.interiorTemp, fahrenheit)} />
+      <Stat icon="sun" label="Outside" value={show(status.exteriorTemp, fahrenheit)} />
+      <Stat icon="gauge" label="Mileage" value={show(status.mileage, v => `${v.toLocaleString()} mi`)} />
     </div>
   )
 }
 
 export function VanView() {
-  const { lights, climate, doorLocked } = useSyncExternalStore(vanControlService.subscribe, vanControlService.getState)
+  const { lights, nightMode, climate, doorLocked } = useSyncExternalStore(vanControlService.subscribe, vanControlService.getState)
   const [vehicle, setVehicle] = useState<VehicleSnapshot | null>(null)
   const anyOn = lights.some(light => light.on)
 
@@ -56,9 +63,21 @@ export function VanView() {
           title="Lights"
           className="lg:col-span-2"
           action={
-            <button type="button" className={`${BUTTON} px-5`} onClick={() => vanControlService.setAllLights(!anyOn)}>
-              {anyOn ? 'All off' : 'All on'}
-            </button>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                aria-pressed={nightMode}
+                aria-label="Night mode"
+                className={`${BUTTON} flex items-center gap-2 px-4 ${nightMode ? 'bg-error-700!' : ''}`}
+                onClick={() => vanControlService.setNightMode(!nightMode)}
+              >
+                <Icon name="moon" className="size-5" />
+                Night
+              </button>
+              <button type="button" className={`${BUTTON} px-5`} onClick={() => vanControlService.setAllLights(!anyOn)}>
+                {anyOn ? 'All off' : 'All on'}
+              </button>
+            </div>
           }
         >
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -66,6 +85,7 @@ export function VanView() {
               <LightTile
                 key={light.id}
                 light={light}
+                nightMode={nightMode}
                 onToggle={() => vanControlService.setLight(light.id, { on: !light.on })}
                 onBrightness={brightness => vanControlService.setLight(light.id, { brightness })}
               />
@@ -73,7 +93,7 @@ export function VanView() {
           </div>
         </Card>
         <div className="grid content-start gap-4 sm:grid-cols-2 lg:grid-cols-1 lg:grid-rows-[1fr_auto] lg:content-stretch">
-          <Card title="Climate">
+          <Card title="Climate" className={CLIMATE_TINTS[climate.mode]}>
             <div className="flex flex-1 items-center justify-between">
               <button type="button" aria-label="Lower temperature" className={`${BUTTON} size-14 text-2xl`}
                 disabled={climate.mode === 'off' || climate.targetF <= TARGET_MIN_F}
