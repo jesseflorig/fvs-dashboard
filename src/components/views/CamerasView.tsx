@@ -91,10 +91,11 @@ function CameraCard({ camera }: { camera: Camera }) {
 
 export function CamerasView() {
   return (
-    <div className="h-full [container-type:size]">
-      {/* As wide as fits while both rows stay on screen. 7.25rem is the height of everything
-          except the pictures, and 3.75rem is the width of the card padding and the gap. */}
-      <div className="mx-auto grid w-[min(100%,calc((100cqh-7.25rem)*16/9+3.75rem))] grid-cols-2 gap-3">
+    <div className="sm:h-full sm:[container-type:size]">
+      {/* Phones scroll one column. Above that, the grid is as wide as fits while both rows stay
+          on screen. 7.25rem is the height of everything except the pictures, and 3.75rem is the
+          width of the card padding and the gap. */}
+      <div className="mx-auto grid gap-3 sm:w-[min(100%,calc((100cqh-7.25rem)*16/9+3.75rem))] sm:grid-cols-2">
         {cameraService.getCameras().map(camera => <CameraCard key={camera.id} camera={camera} />)}
       </div>
     </div>
