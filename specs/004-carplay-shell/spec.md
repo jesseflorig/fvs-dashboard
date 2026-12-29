@@ -29,7 +29,7 @@ The homelab is one tap away.
 
 ## Next
 
-1. Deploy to K3s and replace the placeholder on `fleet1.lan`.
+1. Deploy to K3s with Argo CD from the `deploy` branch and replace the placeholder on `fleet1.lan`.
 2. Allow port 443 from VLAN 10 so `https://fleet1.lan` works over Tailscale.
 3. Connect `vanControlService` to Home Assistant, signing in through its OAuth flow so
    no token is embedded. Decide which controls need confirmation, starting with the lock.

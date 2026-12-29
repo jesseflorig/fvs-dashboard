@@ -19,6 +19,11 @@ npm run build   # type-check and build static files to dist/
 
 Homelab needs a connection to the Fleet 1 network and trust in its internal CA.
 
+## Deployment
+
+`make sync` publishes `main` and commits the built site to the `deploy` branch on Gitea, which
+Argo CD watches. The cluster side is not set up yet. See `CLAUDE.md` for details.
+
 ## Structure
 
 ```

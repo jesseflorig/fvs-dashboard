@@ -1,4 +1,4 @@
-.PHONY: sync mirror-check feature-push pr merge
+.PHONY: sync deploy mirror-check feature-push pr merge
 
 feature-push:
 	@branch=$$(git symbolic-ref --short HEAD) && test "$$branch" != main && git push -u gitea "HEAD:refs/heads/$$branch"
@@ -12,6 +12,10 @@ merge:
 
 sync:
 	bash scripts/mirror-main.sh sync
+	$(MAKE) deploy
+
+deploy:
+	bash scripts/deploy.sh publish
 
 mirror-check:
 	bash scripts/mirror-main.sh check
