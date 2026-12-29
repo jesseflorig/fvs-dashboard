@@ -1,5 +1,4 @@
-import { useRef } from 'react'
-import Map, { Marker, type MapSourceDataEvent } from 'react-map-gl/maplibre'
+import Map, { Marker } from 'react-map-gl/maplibre'
 import type { VehicleLocation } from '../../types/vehicle'
 import { Card } from '../ui/Card'
 import { Icon } from '../ui/Icon'
@@ -22,23 +21,28 @@ function VanPin() {
   )
 }
 
+const CREDITS = [
+  { name: 'OpenFreeMap', url: 'https://openfreemap.org' },
+  { name: '© OpenMapTiles', url: 'https://www.openmaptiles.org/' },
+  { name: '© OpenStreetMap', url: 'https://www.openstreetmap.org/copyright' },
+]
+
+/** The map data licenses require these credits. They replace MapLibre's info button. */
+function MapCredits() {
+  return (
+    <p className="flex flex-wrap justify-end gap-x-2 pr-1 text-xs leading-5 text-gray-300">
+      {CREDITS.map(({ name, url }) => (
+        <a key={url} href={url} target="_blank" rel="noreferrer" className="hover:text-white">{name}</a>
+      ))}
+    </p>
+  )
+}
+
 interface LocationPanelProps {
   location: VehicleLocation | null
 }
 
 export function LocationPanel({ location }: LocationPanelProps) {
-  const creditsCollapsed = useRef(false)
-
-  // MapLibre always opens the map credits first and has no option to start collapsed.
-  // Close them once, when they first appear, so the info button works normally afterwards.
-  function collapseCredits({ target }: MapSourceDataEvent) {
-    if (creditsCollapsed.current) return
-    const credits = target.getContainer().querySelector('.maplibregl-compact-show')
-    if (!credits) return
-    credits.classList.remove('maplibregl-compact-show')
-    creditsCollapsed.current = true
-  }
-
   const isValid =
     location !== null && isValidCoordinate(location.latitude, location.longitude)
 
@@ -51,7 +55,7 @@ export function LocationPanel({ location }: LocationPanelProps) {
   }
 
   return (
-    <Card title={location.label ?? 'Location'} className="h-full">
+    <Card title={location.label ?? 'Location'} action={<MapCredits />} className="h-full">
       <div className="min-h-0 flex-1 overflow-hidden rounded-2xl">
         <Map
           initialViewState={{
@@ -61,8 +65,7 @@ export function LocationPanel({ location }: LocationPanelProps) {
           }}
           style={{ width: '100%', height: '100%' }}
           mapStyle={MAP_STYLE}
-          attributionControl={{ compact: true }}
-          onSourceData={collapseCredits}
+          attributionControl={false}
         >
           <Marker
             longitude={location.longitude}
