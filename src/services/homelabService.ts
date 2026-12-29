@@ -10,7 +10,8 @@ const NAMED = '* on (instance) group_left (nodename) node_uname_info'
 const QUERIES = {
   ready: 'kube_node_status_condition{condition="Ready",status="true"}',
   cpu: `(1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m]))) ${NAMED}`,
-  memory: `(1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) ${NAMED}`,
+  // The firewall runs FreeBSD, which has no MemAvailable. Free plus inactive is its equivalent.
+  memory: `(1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes or (node_memory_free_bytes + node_memory_inactive_bytes) / node_memory_size_bytes)) ${NAMED}`,
   disk: `(1 - min by (instance) (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"})) ${NAMED}`,
   // The firing alerts. The value of each one is the time it started, in seconds.
   alerts: 'ALERTS_FOR_STATE and ignoring (alertstate) ALERTS{alertstate="firing"}',
@@ -44,10 +45,9 @@ function computerStatuses(results: HomelabResults): ComputerStatus[] {
   // The exporter runs in the cluster, so it can be up while the firewall does not answer it.
   const firewall = isUp(firewallExporter) ? firewallDevices.length > 0 : null
 
-  // Only nvr runs node-exporter, so usage is null for the other two.
   return [
     { name: 'opnsense', online: firewall, ...usageFor(results, 'opnsense') },
-    // Edge has no exporter, so it counts as online while the firewall sees it on the network.
+    // Edge counts as online while the firewall sees it on the network.
     {
       name: 'edge',
       online: firewall ? firewallDevices.some(({ metric }) => metric.ip === EDGE_IP) : null,
