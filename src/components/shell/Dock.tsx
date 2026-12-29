@@ -4,11 +4,11 @@ import { Icon, type IconName } from '../ui/Icon'
 export type ViewId = 'van' | 'homelab' | 'cameras' | 'map' | 'settings'
 
 const ITEMS: { id: ViewId; label: string; icon: IconName; color: string }[] = [
-  { id: 'van', label: 'Fleet 1', icon: 'van', color: 'bg-primary-600' },
-  { id: 'homelab', label: 'Vanlab', icon: 'server', color: 'bg-success-700' },
-  { id: 'cameras', label: 'Cameras', icon: 'camera', color: 'bg-error-700' },
-  { id: 'map', label: 'Map', icon: 'map', color: 'bg-gray-600' },
-  { id: 'settings', label: 'Settings', icon: 'settings', color: 'bg-gray-600' },
+  { id: 'van', label: 'Fleet 1', icon: 'van', color: 'bg-primary-600 text-white' },
+  { id: 'homelab', label: 'Vanlab', icon: 'server', color: 'bg-success-700 text-white' },
+  { id: 'cameras', label: 'Cameras', icon: 'camera', color: 'bg-error-700 text-white' },
+  { id: 'map', label: 'Map', icon: 'map', color: 'bg-warning-300 text-gray-900' },
+  { id: 'settings', label: 'Settings', icon: 'settings', color: 'bg-gray-600 text-white' },
 ]
 
 export function Dock({ active, position }: { active: ViewId; position: NavPosition }) {
@@ -32,7 +32,7 @@ export function Dock({ active, position }: { active: ViewId; position: NavPositi
             active === id ? 'bg-gray-800 text-white' : 'text-gray-400 hover:text-white'
           }`}
         >
-          <span className={`flex size-14 items-center justify-center rounded-2xl text-white ${color}`}>
+          <span className={`flex size-14 items-center justify-center rounded-2xl ${color}`}>
             <Icon name={icon} className="size-8" />
           </span>
           {label}
