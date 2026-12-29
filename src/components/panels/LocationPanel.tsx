@@ -5,6 +5,7 @@ import Map, {
 import type { Coordinates } from '../../types/map'
 import type { VehicleLocation } from '../../types/vehicle'
 import { placesService } from '../../services/placesService'
+import { compassPoint } from '../../services/sunService'
 import { Card } from '../ui/Card'
 import { Icon } from '../ui/Icon'
 import { PlacesPanel } from './PlacesPanel'
@@ -78,6 +79,22 @@ function MapButton({ label, pressed, onClick, children }: MapButtonProps) {
   )
 }
 
+/** A dial that turns with the map and flattens as it tilts. The red end points north. */
+function CompassDial({ bearing, pitch }: { bearing: number; pitch: number }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className="size-8"
+      style={{ transform: `rotateX(${pitch}deg) rotateZ(${-bearing}deg)` }}
+    >
+      <circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M12 3.5 15 12H9z" className="fill-error-500" />
+      <path d="M12 20.5 9 12h6z" fill="currentColor" />
+    </svg>
+  )
+}
+
 const CREDITS = [
   { name: 'OpenFreeMap', url: 'https://openfreemap.org' },
   { name: '© OpenMapTiles', url: 'https://www.openmaptiles.org/' },
@@ -138,7 +155,8 @@ function VanMap({ location }: { location: VehicleLocation }) {
   const map = useRef<MapRef>(null)
   const places = useSyncExternalStore(placesService.subscribe, placesService.getState)
   const [bearing, setBearing] = useState(0)
-  const [tilted, setTilted] = useState(false)
+  const [pitch, setPitch] = useState(0)
+  const tilted = pitch > 0
   const [showPlaces, setShowPlaces] = useState(false)
   const [adding, setAdding] = useState(false)
   const [draft, setDraft] = useState<Coordinates | null>(null)
@@ -149,7 +167,6 @@ function VanMap({ location }: { location: VehicleLocation }) {
 
   function toggleTilt() {
     map.current?.easeTo({ pitch: tilted ? 0 : TILT })
-    setTilted(!tilted)
   }
 
   function stopAdding() {
@@ -188,6 +205,7 @@ function VanMap({ location }: { location: VehicleLocation }) {
         cursor={adding ? 'crosshair' : undefined}
         onClick={pickSpot}
         onRotate={event => setBearing(event.viewState.bearing)}
+        onPitch={event => setPitch(event.viewState.pitch)}
       >
         {tilted && <Layer {...BUILDINGS} />}
         <ScaleControl
@@ -229,9 +247,15 @@ function VanMap({ location }: { location: VehicleLocation }) {
               onRemove={placesService.remove}
             />
           )}
-          <div className="flex shrink-0 gap-1 sm:flex-col sm:gap-2">
+          <div className="flex shrink-0 flex-wrap gap-1 sm:flex-col sm:gap-2">
             <MapButton label="Center on the van" onClick={() => flyTo(location)}>
               <Icon name="recenter" />
+            </MapButton>
+            <MapButton
+              label={`Reset rotation and tilt. Facing ${compassPoint((bearing + 360) % 360)}, tilted ${Math.round(pitch)}°`}
+              onClick={() => map.current?.easeTo({ bearing: 0, pitch: 0 })}
+            >
+              <CompassDial bearing={bearing} pitch={pitch} />
             </MapButton>
             <MapButton label="3D buildings" pressed={tilted} onClick={toggleTilt}>3D</MapButton>
             <MapButton label="Saved places" pressed={showPlaces} onClick={togglePlaces}>
