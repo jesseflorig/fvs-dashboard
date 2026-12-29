@@ -13,7 +13,7 @@ export const normalStateFixture: VehicleSnapshot = {
   location: {
     latitude: 38.910057,
     longitude: -77.030905,
-    label: 'Sample location',
+    label: 'Washington, DC',
   },
   fetchedAt: new Date().toISOString(),
 }
@@ -31,7 +31,7 @@ export const warningStateFixture: VehicleSnapshot = {
   location: {
     latitude: 38.910057,
     longitude: -77.030905,
-    label: 'Sample location',
+    label: 'Washington, DC',
   },
   fetchedAt: new Date().toISOString(),
 }

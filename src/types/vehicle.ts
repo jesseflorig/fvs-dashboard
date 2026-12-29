@@ -13,7 +13,7 @@ export interface VehicleStatus {
 export interface VehicleLocation {
   latitude: number
   longitude: number
-  label: string | null
+  label: string | null           // city and state, such as "Washington, DC"
 }
 
 export interface VehicleSnapshot {

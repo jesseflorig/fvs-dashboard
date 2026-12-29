@@ -90,7 +90,7 @@ function ClusterStatus({ snapshot }: { snapshot: HomelabSnapshot }) {
   return (
     <>
       <Card title="Infrastructure">
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {computers.map(computer => <ComputerCard key={computer.name} computer={computer} />)}
         </div>
       </Card>

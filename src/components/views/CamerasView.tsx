@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { Camera } from '../../types/camera'
 import { cameraService } from '../../services/cameraService'
-import { Card } from '../ui/Card'
 import { Icon } from '../ui/Icon'
 
 const NEXT_FRAME_MS = 200 // the cameras send Frigate 5 frames a second
@@ -53,9 +52,9 @@ function CameraCard({ camera }: { camera: Camera }) {
       href={cameraService.homeAssistantUrl(camera.id)}
       target="_blank"
       rel="noreferrer"
-      className="rounded-2xl glass-tile p-3 hover:bg-white/15"
+      className="rounded-2xl glass p-3 hover:bg-white/15"
     >
-      <h3 className="mb-2 truncate text-sm font-semibold uppercase text-white">{camera.name}</h3>
+      <h2 className="mb-2 truncate text-sm font-semibold uppercase text-white">{camera.name}</h2>
       <div className="relative aspect-video overflow-hidden rounded-xl bg-gray-900">
         {/* The 4:3 picture is a squeezed widescreen one, so stretch it back to 16:9. */}
         <img
@@ -82,13 +81,11 @@ function CameraCard({ camera }: { camera: Camera }) {
 export function CamerasView() {
   return (
     <div className="h-full [container-type:size]">
-      <Card title="Exterior">
-        {/* As wide as fits while both rows stay on screen. 10.5rem is the height of everything
-            except the pictures, and 3.75rem is the width of the card padding and the gap. */}
-        <div className="mx-auto grid w-[min(100%,calc((100cqh-10.5rem)*16/9+3.75rem))] grid-cols-2 gap-3">
-          {cameraService.getCameras().map(camera => <CameraCard key={camera.id} camera={camera} />)}
-        </div>
-      </Card>
+      {/* As wide as fits while both rows stay on screen. 7.25rem is the height of everything
+          except the pictures, and 3.75rem is the width of the card padding and the gap. */}
+      <div className="mx-auto grid w-[min(100%,calc((100cqh-7.25rem)*16/9+3.75rem))] grid-cols-2 gap-3">
+        {cameraService.getCameras().map(camera => <CameraCard key={camera.id} camera={camera} />)}
+      </div>
     </div>
   )
 }
