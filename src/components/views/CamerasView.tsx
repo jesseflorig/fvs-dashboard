@@ -44,6 +44,22 @@ function useFeed(id: string) {
   return { src, status, onLoad, onError }
 }
 
+const STATUS_LABELS: Record<FeedStatus, { text: string; color: string; dot: string }> = {
+  loading: { text: 'Connecting', color: 'text-gray-300', dot: 'bg-gray-400' },
+  live: { text: 'Live', color: 'text-success-400', dot: 'bg-success-400 motion-safe:animate-pulse' },
+  failed: { text: 'No signal', color: 'text-error-400', dot: 'bg-error-400' },
+}
+
+function FeedStatusLabel({ status }: { status: FeedStatus }) {
+  const { text, color, dot } = STATUS_LABELS[status]
+  return (
+    <span className={`flex shrink-0 items-center gap-1.5 text-sm font-medium ${color}`}>
+      <span aria-hidden="true" className={`size-2 rounded-full ${dot}`} />
+      {text}
+    </span>
+  )
+}
+
 function CameraCard({ camera }: { camera: Camera }) {
   const { src, status, onLoad, onError } = useFeed(camera.id)
 
@@ -54,7 +70,10 @@ function CameraCard({ camera }: { camera: Camera }) {
       rel="noreferrer"
       className="rounded-2xl glass p-3 hover:bg-white/15"
     >
-      <h2 className="mb-2 truncate text-sm font-semibold uppercase text-white">{camera.name}</h2>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h2 className="truncate text-sm font-semibold uppercase text-white">{camera.name}</h2>
+        <FeedStatusLabel status={status} />
+      </div>
       <div className="relative aspect-video overflow-hidden rounded-xl bg-gray-900">
         {/* The 4:3 picture is a squeezed widescreen one, so stretch it back to 16:9. */}
         <img
