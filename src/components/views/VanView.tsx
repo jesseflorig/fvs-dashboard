@@ -122,6 +122,7 @@ export function VanView() {
                 nightMode={nightMode}
                 onToggle={() => vanControlService.setLight(light.id, { on: !light.on })}
                 onBrightness={brightness => vanControlService.setLight(light.id, { brightness })}
+                onTone={tone => vanControlService.setLight(light.id, { tone })}
               />
             ))}
           </div>
