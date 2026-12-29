@@ -151,7 +151,7 @@ export function VanView() {
               className="mt-5"
             />
           </Card>
-          <Card title="Door">
+          <Card title="Doors">
             <button type="button" onClick={() => vanControlService.setDoorLocked(!doorLocked)}
               className={`flex min-h-16 w-full cursor-pointer items-center gap-4 rounded-2xl px-5 text-left ${
                 doorLocked ? 'glass-tile text-white' : 'bg-warning-100 text-gray-900'
