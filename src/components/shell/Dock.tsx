@@ -17,8 +17,8 @@ export function Dock({ active, position }: { active: ViewId; position: NavPositi
   return (
     <nav
       aria-label="Views"
-      className={`flex shrink-0 bg-black px-3 ${
-        vertical ? 'flex-col gap-4 overflow-y-auto py-6' : 'justify-center gap-2 py-3 sm:gap-6'
+      className={`m-3 flex shrink-0 self-center rounded-[2rem] glass p-2 ${
+        vertical ? 'max-h-[calc(100%-1.5rem)] flex-col gap-2 overflow-y-auto' : 'max-w-[calc(100%-1.5rem)] gap-2 sm:gap-4'
       }`}
     >
       {ITEMS.map(({ id, label, icon, color }) => (
@@ -26,10 +26,10 @@ export function Dock({ active, position }: { active: ViewId; position: NavPositi
           key={id}
           href={`#${id}`}
           aria-current={active === id ? 'page' : undefined}
-          className={`flex w-20 flex-col items-center gap-1 rounded-2xl py-2 text-xs font-medium ${
+          className={`flex w-20 flex-col items-center gap-1 rounded-3xl py-2 text-xs font-medium ${
             vertical ? 'shrink-0' : 'min-w-0'
           } ${
-            active === id ? 'bg-gray-800 text-white' : 'text-gray-400 hover:text-white'
+            active === id ? 'glass-tile text-white' : 'text-gray-300 hover:text-white'
           }`}
         >
           <span className={`flex size-14 items-center justify-center rounded-2xl ${color}`}>

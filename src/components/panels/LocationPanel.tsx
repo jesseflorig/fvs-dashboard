@@ -43,8 +43,8 @@ export function LocationPanel({ location }: LocationPanelProps) {
 
   if (!isValid) {
     return (
-      <div className="h-full rounded-3xl bg-gray-900 flex items-center justify-center">
-        <span className="text-sm text-gray-400">Location unavailable</span>
+      <div className="h-full rounded-3xl glass flex items-center justify-center">
+        <span className="text-sm text-gray-300">Location unavailable</span>
       </div>
     )
   }

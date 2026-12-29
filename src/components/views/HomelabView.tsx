@@ -62,7 +62,7 @@ function UsageMeters({ cpu, memory, disk }: ResourceUsage) {
 function ComputerCard({ computer }: { computer: ComputerStatus }) {
   const { name, online } = computer
   return (
-    <div className="space-y-3 rounded-2xl bg-gray-800 p-4">
+    <div className="space-y-3 rounded-2xl glass-tile p-4">
       <div className="flex items-center justify-between gap-2">
         <h3 className="font-semibold uppercase text-white">{name}</h3>
         <StatusLabel ok={online}>{online === null ? 'No data' : online ? 'Online' : 'Offline'}</StatusLabel>
@@ -74,7 +74,7 @@ function ComputerCard({ computer }: { computer: ComputerStatus }) {
 
 function NodeCard({ node }: { node: NodeStatus }) {
   return (
-    <div className="space-y-3 rounded-2xl bg-gray-800 p-4">
+    <div className="space-y-3 rounded-2xl glass-tile p-4">
       <div className="flex items-center justify-between">
         <h3 className="font-semibold uppercase text-white">{node.name}</h3>
         <StatusLabel ok={node.ready}>{node.ready ? 'Ready' : 'Not ready'}</StatusLabel>
@@ -132,13 +132,13 @@ export function HomelabView() {
         </p>
       )}
       {snapshot && <ClusterStatus snapshot={snapshot} />}
-      {!snapshot && !error && <p className="py-10 text-center text-gray-400">Loading cluster status…</p>}
+      {!snapshot && !error && <p className="py-10 text-center text-gray-300">Loading cluster status…</p>}
       <Card title="Services">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
           {SERVICE_LINKS.map(({ name, purpose, url }) => (
-            <a key={url} href={url} target="_blank" rel="noreferrer" className="rounded-2xl bg-gray-800 p-4 hover:bg-gray-700">
+            <a key={url} href={url} target="_blank" rel="noreferrer" className="rounded-2xl glass-tile p-4 hover:bg-white/15">
               <span className="block font-semibold text-white">{name}</span>
-              <span className="text-sm text-gray-400">{purpose}</span>
+              <span className="text-sm text-gray-300">{purpose}</span>
             </a>
           ))}
         </div>

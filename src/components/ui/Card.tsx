@@ -9,7 +9,7 @@ interface CardProps {
 
 export function Card({ title, action, className = '', children }: CardProps) {
   return (
-    <section className={`flex flex-col rounded-3xl bg-gray-900 p-3 ${className}`}>
+    <section className={`flex flex-col rounded-3xl glass p-3 ${className}`}>
       <div className="mb-2 flex items-start justify-between gap-3 pl-1">
         <h2 className="text-sm font-semibold text-white">{title}</h2>
         {action}
