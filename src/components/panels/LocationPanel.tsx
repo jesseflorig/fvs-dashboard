@@ -15,6 +15,7 @@ import { useLongPress } from './useLongPress'
 const MAP_STYLE = 'https://tiles.openfreemap.org/styles/fiord'
 const ZOOM = 16
 const TILT = 60 // degrees
+const COMPASS_TILT = 45
 
 // Heights come with the map data already loaded for MAP_STYLE.
 const BUILDINGS: LayerProps = {
@@ -158,6 +159,7 @@ function VanMap({ location }: { location: VehicleLocation }) {
   const [bearing, setBearing] = useState(0)
   const [pitch, setPitch] = useState(0)
   const tilted = pitch > 0
+  const level = Math.round(bearing) === 0 && Math.round(pitch) === 0 // north up and flat
   const [showPlaces, setShowPlaces] = useState(false)
   const [adding, setAdding] = useState(false)
   const [draft, setDraft] = useState<Coordinates | null>(null)
@@ -261,8 +263,8 @@ function VanMap({ location }: { location: VehicleLocation }) {
               <Icon name="recenter" />
             </MapButton>
             <MapButton
-              label={`Reset rotation and tilt. Facing ${compassPoint((bearing + 360) % 360)}, tilted ${Math.round(pitch)}°`}
-              onClick={() => map.current?.easeTo({ bearing: 0, pitch: 0 })}
+              label={`${level ? 'Tilt the map' : 'Reset rotation and tilt'}. Facing ${compassPoint((bearing + 360) % 360)}, tilted ${Math.round(pitch)}°`}
+              onClick={() => map.current?.easeTo({ bearing: 0, pitch: level ? COMPASS_TILT : 0 })}
             >
               <CompassDial bearing={bearing} pitch={pitch} />
             </MapButton>
