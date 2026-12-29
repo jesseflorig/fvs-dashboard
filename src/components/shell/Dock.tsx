@@ -17,7 +17,7 @@ export function Dock({ active, position }: { active: ViewId; position: NavPositi
   return (
     <nav
       aria-label="Views"
-      className={`flex shrink-0 bg-black px-3 ${
+      className={`flex shrink-0 bg-black/60 px-3 ${
         vertical ? 'flex-col gap-4 overflow-y-auto py-6' : 'justify-center gap-2 py-3 sm:gap-6'
       }`}
     >

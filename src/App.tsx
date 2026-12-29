@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react'
 import { Dock, type ViewId } from './components/shell/Dock'
 import { StatusBar } from './components/shell/StatusBar'
+import { WaveBackground } from './components/shell/WaveBackground'
 import { SampleNotice } from './components/ui/SampleNotice'
 import { CamerasView } from './components/views/CamerasView'
 import { HomelabView } from './components/views/HomelabView'
@@ -44,9 +45,10 @@ export function App() {
   }, [])
 
   return (
-    <div className={`flex h-dvh bg-black ${LAYOUTS[navPosition]}`}>
+    <div className={`relative isolate flex h-dvh bg-gray-950 ${LAYOUTS[navPosition]}`}>
+      <WaveBackground />
       <Dock active={view} position={navPosition} />
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-gray-950">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <StatusBar title={TITLES[view]}>
           {view === 'van' && !vanControlService.connected && (
             <SampleNotice>These controls do not operate the van yet.</SampleNotice>
