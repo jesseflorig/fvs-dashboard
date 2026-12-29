@@ -57,17 +57,18 @@ export function VanView() {
           className="lg:col-span-2"
           action={
             <div className="flex gap-2">
-              <button type="button" className={`${BUTTON} px-5`} onClick={() => vanControlService.setAllLights(!anyOn)}>
-                {anyOn ? 'All off' : 'All on'}
-              </button>
               <button
                 type="button"
                 aria-pressed={nightMode}
+                aria-label="Night mode"
                 className={`${BUTTON} flex items-center gap-2 px-4 ${nightMode ? 'bg-error-700!' : ''}`}
                 onClick={() => vanControlService.setNightMode(!nightMode)}
               >
                 <Icon name="moon" className="size-5" />
-                Night mode
+                Night
+              </button>
+              <button type="button" className={`${BUTTON} px-5`} onClick={() => vanControlService.setAllLights(!anyOn)}>
+                {anyOn ? 'All off' : 'All on'}
               </button>
             </div>
           }
