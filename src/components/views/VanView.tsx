@@ -40,7 +40,7 @@ function VehicleStats({ status }: { status: VehicleSnapshot['status'] }) {
 }
 
 export function VanView() {
-  const { lights, climate, doorLocked } = useSyncExternalStore(vanControlService.subscribe, vanControlService.getState)
+  const { lights, nightMode, climate, doorLocked } = useSyncExternalStore(vanControlService.subscribe, vanControlService.getState)
   const [vehicle, setVehicle] = useState<VehicleSnapshot | null>(null)
   const anyOn = lights.some(light => light.on)
 
@@ -56,9 +56,20 @@ export function VanView() {
           title="Lights"
           className="lg:col-span-2"
           action={
-            <button type="button" className={`${BUTTON} px-5`} onClick={() => vanControlService.setAllLights(!anyOn)}>
-              {anyOn ? 'All off' : 'All on'}
-            </button>
+            <div className="flex gap-2">
+              <button type="button" className={`${BUTTON} px-5`} onClick={() => vanControlService.setAllLights(!anyOn)}>
+                {anyOn ? 'All off' : 'All on'}
+              </button>
+              <button
+                type="button"
+                aria-pressed={nightMode}
+                className={`${BUTTON} flex items-center gap-2 px-4 ${nightMode ? 'bg-error-700!' : ''}`}
+                onClick={() => vanControlService.setNightMode(!nightMode)}
+              >
+                <Icon name="moon" className="size-5" />
+                Night mode
+              </button>
+            </div>
           }
         >
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -66,6 +77,7 @@ export function VanView() {
               <LightTile
                 key={light.id}
                 light={light}
+                nightMode={nightMode}
                 onToggle={() => vanControlService.setLight(light.id, { on: !light.on })}
                 onBrightness={brightness => vanControlService.setLight(light.id, { brightness })}
               />

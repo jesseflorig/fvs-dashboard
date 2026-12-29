@@ -15,6 +15,7 @@ export interface Climate {
 
 export interface VanControls {
   lights: Light[]
+  nightMode: boolean // every light shines red
   climate: Climate
   doorLocked: boolean
 }
@@ -26,6 +27,7 @@ export interface VanControlService {
   subscribe(listener: () => void): () => void
   setLight(id: string, change: Partial<Pick<Light, 'on' | 'brightness'>>): void
   setAllLights(on: boolean): void
+  setNightMode(nightMode: boolean): void
   setClimate(change: Partial<Climate>): void
   setDoorLocked(locked: boolean): void
 }

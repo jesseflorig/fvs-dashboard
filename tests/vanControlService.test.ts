@@ -19,6 +19,21 @@ test('changes one light and notifies until unsubscribed', () => {
   assert.ok(service.getState().lights.every(l => !l.on))
 })
 
+test('night mode leaves each light on or off, at its own brightness', () => {
+  const service = createSampleControlService(sampleControls)
+  assert.equal(service.getState().nightMode, false)
+
+  service.setNightMode(true)
+  assert.equal(service.getState().nightMode, true)
+  assert.deepEqual(service.getState().lights, sampleControls.lights)
+
+  service.setAllLights(true)
+  assert.equal(service.getState().nightMode, true)
+
+  service.setNightMode(false)
+  assert.equal(service.getState().nightMode, false)
+})
+
 test('keeps brightness and temperature within range', () => {
   const service = createSampleControlService(sampleControls)
   service.setLight('cab', { brightness: 0 })

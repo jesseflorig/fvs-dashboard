@@ -40,6 +40,9 @@ export function createSampleControlService(initial: VanControls): VanControlServ
     setAllLights(on) {
       update({ ...state, lights: state.lights.map(light => ({ ...light, on })) })
     },
+    setNightMode(nightMode) {
+      update({ ...state, nightMode })
+    },
     setClimate(change) {
       const next = { ...state.climate, ...change }
       update({
