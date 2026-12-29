@@ -8,15 +8,14 @@ interface LightTileProps {
 }
 
 /**
- * A round glow that grows and strengthens with brightness, up to half the card at 100%.
+ * A round glow that grows and strengthens with brightness, up to three quarters of the card
+ * at 100%. It stops at half opacity, because white text is hard to read on a stronger yellow.
  * Its position is the center of the bulb icon: the card padding plus half the icon and row.
- * It deepens from warning-400 to warning-700 on the way, so white text stays readable.
  */
 function glow(brightness: number): string {
   const level = brightness / 100
-  const color = `color-mix(in srgb, #B54708 ${brightness}%, #FDB022)`
-  const center = `color-mix(in srgb, ${color} ${20 + 80 * level}%, transparent)`
-  return `radial-gradient(circle at 1.875rem 2.375rem, ${center}, transparent ${15 + 35 * level}%)`
+  const center = `rgb(254 200 75 / ${0.15 + 0.35 * level})` // warning-300
+  return `radial-gradient(circle at 1.875rem 2.375rem, ${center}, transparent ${15 + 60 * level}%)`
 }
 
 export function LightTile({ light, onToggle, onBrightness }: LightTileProps) {
@@ -33,7 +32,7 @@ export function LightTile({ light, onToggle, onBrightness }: LightTileProps) {
         onClick={onToggle}
         className="flex min-h-11 w-full cursor-pointer items-center gap-3 text-left"
       >
-        <Icon name="bulb" className={`size-7 ${on ? 'text-warning-300' : ''}`} />
+        <Icon name="bulb" className={`size-7 ${on ? 'text-warning-100' : ''}`} />
         <span className="min-w-0 flex-1">
           <span className="block font-semibold">{zone}</span>
           {name !== zone && (
