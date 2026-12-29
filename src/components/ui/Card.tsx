@@ -17,7 +17,7 @@ export function Card({ title, detail, icon, action, className = '', children }: 
         <h2 className="flex flex-wrap items-center gap-x-1.5 text-sm font-semibold text-white">
           {icon}
           {title}
-          {detail && <span className="font-normal text-gray-300 tabular-nums">{detail}</span>}
+          {detail && <span className="text-xs font-normal text-gray-400 tabular-nums">{detail}</span>}
         </h2>
         {action}
       </div>
