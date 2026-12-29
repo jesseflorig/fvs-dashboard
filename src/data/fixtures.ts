@@ -11,8 +11,8 @@ export const normalStateFixture: VehicleSnapshot = {
     exteriorTemp: 14,
   },
   location: {
-    latitude: 36.0544,
-    longitude: -112.1401,
+    latitude: 38.910057,
+    longitude: -77.030905,
     label: 'Sample location',
   },
   fetchedAt: new Date().toISOString(),
@@ -29,8 +29,8 @@ export const warningStateFixture: VehicleSnapshot = {
     exteriorTemp: 9,
   },
   location: {
-    latitude: 36.0544,
-    longitude: -112.1401,
+    latitude: 38.910057,
+    longitude: -77.030905,
     label: 'Sample location',
   },
   fetchedAt: new Date().toISOString(),
