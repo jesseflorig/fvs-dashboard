@@ -1,10 +1,34 @@
-import { useState } from 'react'
-import Map, { Marker } from 'react-map-gl/maplibre'
+import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import Map, {
+  Layer, Marker, ScaleControl, type LayerProps, type MapLayerMouseEvent, type MapRef,
+} from 'react-map-gl/maplibre'
+import type { Coordinates } from '../../types/map'
 import type { VehicleLocation } from '../../types/vehicle'
+import { placesService } from '../../services/placesService'
 import { Card } from '../ui/Card'
 import { Icon } from '../ui/Icon'
+import { PlacesPanel } from './PlacesPanel'
+import { SunPanel } from './SunPanel'
 
 const MAP_STYLE = 'https://tiles.openfreemap.org/styles/fiord'
+const ZOOM = 16
+const TILT = 60 // degrees
+
+// Heights come with the map data already loaded for MAP_STYLE.
+const BUILDINGS: LayerProps = {
+  id: 'buildings-3d',
+  type: 'fill-extrusion',
+  source: 'openmaptiles',
+  'source-layer': 'building',
+  minzoom: 14,
+  filter: ['!=', ['get', 'hide_3d'], true],
+  paint: {
+    'fill-extrusion-color': '#667085', // gray-500
+    'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 0],
+    'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
+    'fill-extrusion-opacity': 0.8,
+  },
+}
 
 function isValidCoordinate(lat: number, lng: number): boolean {
   return lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180
@@ -19,6 +43,38 @@ function VanPin() {
       {/* The tip marks the exact spot. */}
       <span className="-mt-0.5 border-x-8 border-t-10 border-x-transparent border-t-white" />
     </div>
+  )
+}
+
+function PlacePin({ name }: { name: string }) {
+  return (
+    <div className="flex flex-col items-center drop-shadow-lg">
+      <span className="max-w-32 truncate rounded-full bg-gray-900 px-2 py-0.5 text-xs font-medium text-white">{name}</span>
+      <Icon name="pin" className="size-7 fill-warning-700 text-white" />
+    </div>
+  )
+}
+
+interface MapButtonProps {
+  label: string
+  pressed?: boolean
+  onClick: () => void
+  children: ReactNode
+}
+
+function MapButton({ label, pressed, onClick, children }: MapButtonProps) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-pressed={pressed}
+      onClick={onClick}
+      className={`flex size-11 cursor-pointer items-center justify-center rounded-full font-semibold sm:size-12 text-white glass hover:bg-gray-700 ${
+        pressed ? 'bg-primary-600!' : ''
+      }`}
+    >
+      {children}
+    </button>
   )
 }
 
@@ -73,26 +129,117 @@ export function LocationPanel({ location }: LocationPanelProps) {
 
   return (
     <Card title={location.label ?? 'Location'} action={<MapCredits />} className="h-full">
-      <div className="min-h-0 flex-1 overflow-hidden rounded-2xl">
-        <Map
-          initialViewState={{
-            longitude: location.longitude,
-            latitude: location.latitude,
-            zoom: 16,
-          }}
-          style={{ width: '100%', height: '100%' }}
-          mapStyle={MAP_STYLE}
-          attributionControl={false}
-        >
-          <Marker
-            longitude={location.longitude}
-            latitude={location.latitude}
-            anchor="bottom"
-          >
-            <VanPin />
-          </Marker>
-        </Map>
-      </div>
+      <VanMap location={location} />
     </Card>
+  )
+}
+
+function VanMap({ location }: { location: VehicleLocation }) {
+  const map = useRef<MapRef>(null)
+  const places = useSyncExternalStore(placesService.subscribe, placesService.getState)
+  const [bearing, setBearing] = useState(0)
+  const [tilted, setTilted] = useState(false)
+  const [showPlaces, setShowPlaces] = useState(false)
+  const [adding, setAdding] = useState(false)
+  const [draft, setDraft] = useState<Coordinates | null>(null)
+
+  function flyTo({ latitude, longitude }: Coordinates) {
+    map.current?.flyTo({ center: [longitude, latitude], zoom: ZOOM })
+  }
+
+  function toggleTilt() {
+    map.current?.easeTo({ pitch: tilted ? 0 : TILT })
+    setTilted(!tilted)
+  }
+
+  function stopAdding() {
+    setAdding(false)
+    setDraft(null)
+  }
+
+  function togglePlaces() {
+    stopAdding()
+    setShowPlaces(!showPlaces)
+  }
+
+  function pickSpot({ lngLat }: MapLayerMouseEvent) {
+    if (!adding) return
+    const { lat, lng } = lngLat.wrap()
+    setDraft({ latitude: lat, longitude: lng })
+  }
+
+  function savePlace(name: string) {
+    if (draft) placesService.add(name, draft)
+    stopAdding()
+  }
+
+  return (
+    <div className="relative min-h-0 flex-1 overflow-hidden rounded-2xl">
+      <Map
+        ref={map}
+        initialViewState={{
+          longitude: location.longitude,
+          latitude: location.latitude,
+          zoom: ZOOM,
+        }}
+        style={{ width: '100%', height: '100%' }}
+        mapStyle={MAP_STYLE}
+        attributionControl={false}
+        cursor={adding ? 'crosshair' : undefined}
+        onClick={pickSpot}
+        onRotate={event => setBearing(event.viewState.bearing)}
+      >
+        {tilted && <Layer {...BUILDINGS} />}
+        <ScaleControl
+          unit="imperial"
+          position="bottom-left"
+          style={{ background: 'rgb(16 24 40 / 0.6)', borderColor: 'white', color: 'white' }}
+        />
+        {places.map(place => (
+          <Marker key={place.id} longitude={place.longitude} latitude={place.latitude} anchor="bottom">
+            <PlacePin name={place.name} />
+          </Marker>
+        ))}
+        {draft && (
+          <Marker longitude={draft.longitude} latitude={draft.latitude} anchor="bottom">
+            <PlacePin name="New place" />
+          </Marker>
+        )}
+        <Marker longitude={location.longitude} latitude={location.latitude} anchor="bottom">
+          <VanPin />
+        </Marker>
+      </Map>
+      {/* The gaps between the panels let touches through to the map. */}
+      <div className="pointer-events-none absolute inset-3 flex flex-col-reverse items-start justify-end gap-3 *:pointer-events-auto sm:flex-row sm:justify-between">
+        {/* Phones have room for the sun or the places, not both. */}
+        <div className={showPlaces ? 'max-sm:hidden' : ''}>
+          <SunPanel location={location} bearing={bearing} />
+        </div>
+        <div className="pointer-events-none! flex max-h-full flex-col-reverse gap-3 *:pointer-events-auto max-sm:w-full sm:flex-row sm:items-start">
+          {showPlaces && (
+            <PlacesPanel
+              places={places}
+              from={location}
+              draft={draft}
+              adding={adding}
+              onStartAdding={() => setAdding(true)}
+              onCancelAdding={stopAdding}
+              onSave={savePlace}
+              onShow={flyTo}
+              onRemove={placesService.remove}
+            />
+          )}
+          <div className="flex shrink-0 gap-1 sm:flex-col sm:gap-2">
+            <MapButton label="Center on the van" onClick={() => flyTo(location)}>
+              <Icon name="recenter" />
+            </MapButton>
+            <MapButton label="3D buildings" pressed={tilted} onClick={toggleTilt}>3D</MapButton>
+            <MapButton label="Saved places" pressed={showPlaces} onClick={togglePlaces}>
+              <Icon name="pin" />
+            </MapButton>
+          </div>
+        </div>
+      </div>
+    </div>
   )
 }
