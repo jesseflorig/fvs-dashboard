@@ -86,7 +86,7 @@ function ClusterStatus({ snapshot }: { snapshot: HomelabSnapshot }) {
         <Card
           title="Needs attention"
           icon={<Icon name="yield" className="size-5 text-warning-300" />}
-          className="[--glass-tint:linear-gradient(rgb(253_176_34/0.35),rgb(253_176_34/0.35))]" // warning-400
+          className="[--glass-tint:linear-gradient(to_bottom,rgb(253_176_34/0.45),transparent)]" // warning-400
         >
           <ul className="space-y-2 text-white">
             {!watchdogFiring && <li>Alerting may be down: the Watchdog test alert is not firing.</li>}
