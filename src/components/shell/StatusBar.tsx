@@ -25,7 +25,7 @@ export function StatusBar({ title, children }: { title: string; children?: React
         dateTime={now.toISOString()}
         className="ml-auto flex shrink-0 flex-col items-end font-medium tabular-nums text-white sm:flex-row sm:items-baseline sm:gap-3"
       >
-        <span className="text-sm text-gray-300 sm:text-base">{formatDate(now)}</span>
+        <span className="text-sm uppercase text-gray-300 sm:text-base">{formatDate(now)}</span>
         <span className="sm:text-xl">{formatTime(now)}</span>
       </time>
     </header>
