@@ -8,15 +8,15 @@ interface LightTileProps {
 }
 
 /**
- * A round glow that grows and strengthens with brightness, up to a solid card at 100%.
+ * A round glow that grows and strengthens with brightness, up to half the card at 100%.
  * Its position is the center of the bulb icon: the card padding plus half the icon and row.
  * It deepens from warning-400 to warning-700 on the way, so white text stays readable.
  */
 function glow(brightness: number): string {
   const level = brightness / 100
   const color = `color-mix(in srgb, #B54708 ${brightness}%, #FDB022)`
-  const fade = (opacity: number) => `color-mix(in srgb, ${color} ${opacity * 100}%, transparent)`
-  return `radial-gradient(circle at 1.875rem 2.375rem, ${fade(0.2 + 0.8 * level)}, ${fade(level ** 3)} ${20 + 80 * level}%)`
+  const center = `color-mix(in srgb, ${color} ${20 + 80 * level}%, transparent)`
+  return `radial-gradient(circle at 1.875rem 2.375rem, ${center}, transparent ${15 + 35 * level}%)`
 }
 
 export function LightTile({ light, onToggle, onBrightness }: LightTileProps) {
