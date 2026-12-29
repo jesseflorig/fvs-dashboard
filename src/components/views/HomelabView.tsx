@@ -40,6 +40,15 @@ function useHomelab() {
   return { snapshot, error }
 }
 
+/** The time, with the date added when it was not today. */
+function formatStart(startedAt: number): string {
+  const start = new Date(startedAt)
+  const time: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' }
+  return start.toDateString() === new Date().toDateString()
+    ? start.toLocaleTimeString([], time)
+    : start.toLocaleString([], { month: 'short', day: 'numeric', ...time })
+}
+
 function UsageMeters({ cpu, memory, disk }: ResourceUsage) {
   return (
     <>
@@ -86,14 +95,20 @@ function ClusterStatus({ snapshot }: { snapshot: HomelabSnapshot }) {
         <Card
           title="Needs attention"
           icon={<Icon name="yield" className="size-5 text-warning-300" />}
-          className="[--glass-tint:linear-gradient(to_bottom,rgb(253_176_34/0.45),transparent)]" // warning-400
+          className="[--glass-tint:linear-gradient(to_bottom,rgb(253_176_34/0.45),transparent)] [&_h2]:uppercase" // warning-400
         >
-          <ul className="space-y-2 text-white">
+          {/* The left padding lines the text up with the title, past its icon. */}
+          <ul className="space-y-2 pb-2 pl-7.5 pr-2 pt-1 text-white">
             {!watchdogFiring && <li>Alerting may be down: the Watchdog test alert is not firing.</li>}
             {alerts.map((alert, index) => (
-              <li key={index}>
-                {alert.name} ({alert.severity})
-                {alert.target && ` on ${alert.target}`}
+              <li key={index} className="flex flex-wrap items-baseline justify-between gap-x-4">
+                <span>
+                  {alert.name} ({alert.severity})
+                  {alert.target && ` on ${alert.target}`}
+                </span>
+                <time dateTime={new Date(alert.startedAt).toISOString()} className="text-sm text-gray-300">
+                  Since {formatStart(alert.startedAt)}
+                </time>
               </li>
             ))}
           </ul>

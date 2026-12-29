@@ -41,6 +41,14 @@ test('treats Watchdog as a health signal, not an alert', () => {
   assert.equal(silent.watchdogFiring, false)
 })
 
+test('reports what each alert is about and when it started', () => {
+  const down = { alertname: 'EdgeServiceDown', severity: 'critical', instance: '10.1.10.10:9100' }
+  const { alerts } = buildSnapshot(results({ alerts: [sample(down, '1798530198')] }), 0)
+  assert.deepEqual(alerts, [
+    { name: 'EdgeServiceDown', severity: 'critical', target: '10.1.10.10:9100', startedAt: 1798530198000 },
+  ])
+})
+
 const online = (overrides: Partial<HomelabResults> = {}) =>
   Object.fromEntries(buildSnapshot(results(overrides), 0).computers.map(c => [c.name, c.online]))
 

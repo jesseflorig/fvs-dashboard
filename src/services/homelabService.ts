@@ -12,7 +12,8 @@ const QUERIES = {
   cpu: `(1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m]))) ${NAMED}`,
   memory: `(1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) ${NAMED}`,
   disk: `(1 - min by (instance) (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"})) ${NAMED}`,
-  alerts: 'ALERTS{alertstate="firing"}',
+  // The firing alerts. The value of each one is the time it started, in seconds.
+  alerts: 'ALERTS_FOR_STATE and ignoring (alertstate) ALERTS{alertstate="firing"}',
   frigate: 'up{job="nvr-node-exporter"}',
   firewallExporter: 'up{job="opnsense-exporter"}',
   // Devices the firewall currently sees. opnsense_up is not used because it reads 0
@@ -71,10 +72,11 @@ export function buildSnapshot(results: HomelabResults, fetchedAt: number): Homel
       .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })),
     alerts: results.alerts
       .filter(({ metric }) => metric.alertname !== 'Watchdog')
-      .map(({ metric }) => ({
+      .map(({ metric, value }) => ({
         name: metric.alertname,
         severity: metric.severity ?? 'unknown',
         target: metric.node ?? metric.instance ?? metric.namespace ?? null,
+        startedAt: Number(value[1]) * 1000,
       })),
     watchdogFiring: results.alerts.some(({ metric }) => metric.alertname === 'Watchdog'),
     fetchedAt,

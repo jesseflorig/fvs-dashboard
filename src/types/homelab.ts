@@ -29,6 +29,7 @@ export interface FiringAlert {
   name: string
   severity: string
   target: string | null
+  startedAt: number // milliseconds since 1970
 }
 
 export interface HomelabSnapshot {
