@@ -5,9 +5,9 @@ export type ViewId = 'van' | 'homelab' | 'cameras' | 'map' | 'settings'
 
 const ITEMS: { id: ViewId; label: string; icon: IconName; color: string }[] = [
   { id: 'van', label: 'Fleet 1', icon: 'van', color: 'bg-primary-600 text-white' },
-  { id: 'homelab', label: 'Vanlab', icon: 'server', color: 'bg-success-700 text-white' },
   { id: 'cameras', label: 'Cameras', icon: 'camera', color: 'bg-error-700 text-white' },
   { id: 'map', label: 'Map', icon: 'map', color: 'bg-warning-300 text-gray-900' },
+  { id: 'homelab', label: 'Vanlab', icon: 'server', color: 'bg-success-700 text-white' },
   { id: 'settings', label: 'Settings', icon: 'settings', color: 'bg-gray-600 text-white' },
 ]
 
