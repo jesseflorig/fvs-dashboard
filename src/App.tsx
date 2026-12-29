@@ -30,8 +30,9 @@ export function App() {
       <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-gray-950">
         <StatusBar title={TITLES[view]}>
           {view === 'van' && !vanControlService.connected && (
-            <SampleNotice className="px-3 py-1">These controls do not operate the van yet.</SampleNotice>
+            <SampleNotice>These controls do not operate the van yet.</SampleNotice>
           )}
+          {view === 'map' && <SampleNotice>This is not the van’s real location.</SampleNotice>}
         </StatusBar>
         <main key={view} className="min-h-0 flex-1 overflow-y-auto px-6 pb-6 pt-2">
           {view === 'van' && <VanView />}
