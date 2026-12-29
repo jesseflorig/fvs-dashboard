@@ -146,7 +146,12 @@ export function LocationPanel({ location }: LocationPanelProps) {
   }
 
   return (
-    <Card title={location.label ?? 'Location'} action={<MapCredits />} className="h-full">
+    <Card
+      title={location.label ?? 'Location'}
+      detail={`${location.latitude.toFixed(5)}, ${location.longitude.toFixed(5)}`}
+      action={<MapCredits />}
+      className="h-full"
+    >
       <VanMap location={location} />
     </Card>
   )
