@@ -2,7 +2,7 @@ import Map, { Marker } from 'react-map-gl/maplibre'
 import type { VehicleLocation } from '../../types/vehicle'
 import { Icon } from '../ui/Icon'
 
-const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty'
+const MAP_STYLE = 'https://tiles.openfreemap.org/styles/fiord'
 
 function isValidCoordinate(lat: number, lng: number): boolean {
   return lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180
