@@ -145,13 +145,15 @@ export function HomelabView() {
       {!snapshot && !error && <p className="py-10 text-center text-gray-300">Loading cluster status…</p>}
       <Card title="Services">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
-          {SERVICE_LINKS.map(({ name, purpose, url, brandColor }) => (
+          {SERVICE_LINKS.map(({ name, purpose, url, brandColor, glowPercent = 35 }) => (
             <a
               key={url}
               href={url}
               target="_blank"
               rel="noreferrer"
-              style={{ backgroundImage: `linear-gradient(to left, ${brandColor}59, transparent 65%)` }} // 59 is 35% opacity
+              style={{
+                backgroundImage: `linear-gradient(to left, color-mix(in srgb, ${brandColor} ${glowPercent}%, transparent), transparent 65%)`,
+              }}
               className="rounded-2xl glass-tile p-4 hover:bg-white/15"
             >
               <span className="block font-semibold text-white">{name}</span>
