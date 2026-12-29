@@ -15,4 +15,5 @@ export const SERVICE_LINKS: ServiceLink[] = [
   { name: 'Gitea', purpose: 'Code', url: 'https://gitea.fleet1.lan', brandColor: '#609926' },
   { name: 'Node-RED', purpose: 'Flows', url: 'https://node-red.fleet1.lan', brandColor: '#8F0000' },
   { name: 'Vaultwarden', purpose: 'Passwords', url: 'https://vault.fleet1.lan', brandColor: '#175DDC' },
+  { name: 'OPNsense', purpose: 'Firewall', url: 'https://opnsense.fleet1.lan', brandColor: '#D94F00' },
 ]
