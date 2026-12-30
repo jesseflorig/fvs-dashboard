@@ -8,9 +8,16 @@ test('lists the four van cameras once each', () => {
 })
 
 test('frame address changes with time so the browser never reuses an old picture', () => {
-  const first = cameraService.frameUrl('fleet1-front-driver', 1)
-  assert.equal(first, 'https://frigate.fleet1.lan/api/fleet1-front-driver/latest.jpg?h=480&t=1')
-  assert.notEqual(first, cameraService.frameUrl('fleet1-front-driver', 2))
+  const first = cameraService.frameUrl('fleet1-front-driver', 'faster', 1)
+  assert.equal(first, 'https://frigate.fleet1.lan/api/fleet1-front-driver/latest.jpg?height=480&t=1')
+  assert.notEqual(first, cameraService.frameUrl('fleet1-front-driver', 'faster', 2))
+})
+
+test('lighter previews ask for a smaller, more compressed picture', () => {
+  assert.equal(
+    cameraService.frameUrl('fleet1-front-driver', 'lighter', 1),
+    'https://frigate.fleet1.lan/api/fleet1-front-driver/latest.jpg?height=240&quality=55&t=1',
+  )
 })
 
 test('links to the matching Home Assistant camera', () => {
