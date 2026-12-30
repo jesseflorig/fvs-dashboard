@@ -9,7 +9,7 @@ import { Icon, type IconName } from '../ui/Icon'
 import { LightTile } from '../ui/LightTile'
 import { PersonCard } from '../ui/PersonCard'
 import { SegmentedControl } from '../ui/SegmentedControl'
-import { Stat } from '../ui/Stat'
+import { Stat, StatGroup } from '../ui/Stat'
 
 const MODES: { id: ClimateMode; label: string }[] = [
   { id: 'off', label: 'Off' },
@@ -61,17 +61,22 @@ function show(value: number | null, format: (value: number) => string): string {
   return value === null ? 'No data' : format(value)
 }
 
+const percent = (value: number) => `${value}%`
+
+const isBelow = (value: number | null, limit: number) => value !== null && value < limit
+
 const fahrenheit = (celsius: number) => `${Math.round((celsius * 9) / 5 + 32)}°F`
 
 function VehicleStats({ status }: { status: VehicleSnapshot['status'] }) {
-  const { fuelLevel, batteryVoltage, oilLevel } = status
+  const { fuelLevel, vanBattery, houseBattery, oilLife } = status
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-      <Stat icon="bolt" label="Battery" value={show(batteryVoltage, v => `${v.toFixed(1)} V`)}
-        warning={batteryVoltage !== null && batteryVoltage < THRESHOLDS.batteryWarningBelow} />
-      <Stat icon="fuel" label="Fuel" value={show(fuelLevel, v => `${v}%`)}
-        warning={fuelLevel !== null && fuelLevel < THRESHOLDS.fuelWarningBelow} />
-      <Stat icon="droplet" label="Oil" value={oilLevel ?? 'No data'} warning={oilLevel === 'Low' || oilLevel === 'Check'} />
+      <StatGroup icon="bolt" label="Battery" readings={[
+        { label: 'Van', value: show(vanBattery, v => `${v.toFixed(1)} V`), warning: isBelow(vanBattery, THRESHOLDS.vanBatteryWarningBelow) },
+        { label: 'House', value: show(houseBattery, percent), warning: isBelow(houseBattery, THRESHOLDS.houseBatteryWarningBelow) },
+      ]} />
+      <Stat icon="fuel" label="Fuel" value={show(fuelLevel, percent)} warning={isBelow(fuelLevel, THRESHOLDS.fuelWarningBelow)} />
+      <Stat icon="droplet" label="Oil life" value={show(oilLife, percent)} warning={isBelow(oilLife, THRESHOLDS.oilLifeWarningBelow)} />
       <Stat icon="thermometer" label="Inside" value={show(status.interiorTemp, fahrenheit)} />
       <Stat icon="thermometer" label="Outside" value={show(status.exteriorTemp, fahrenheit)}
         detail={status.forecast && <ForecastIcon forecast={status.forecast} />} />

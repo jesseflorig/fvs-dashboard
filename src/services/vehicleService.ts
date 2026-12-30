@@ -11,5 +11,7 @@ export const vehicleService: VehicleService = {
 
 export const THRESHOLDS: StatusThreshold = {
   fuelWarningBelow: 15,
-  batteryWarningBelow: 11.8,
+  oilLifeWarningBelow: 10,
+  vanBatteryWarningBelow: 11.8,
+  houseBatteryWarningBelow: 20,
 }

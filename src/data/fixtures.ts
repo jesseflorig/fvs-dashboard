@@ -3,9 +3,10 @@ import type { VehicleSnapshot } from '../types/vehicle'
 export const normalStateFixture: VehicleSnapshot = {
   status: {
     fuelLevel: 72,
-    oilLevel: 'OK',
+    oilLife: 64,
     doorLocked: true,
-    batteryVoltage: 12.6,
+    vanBattery: 12.6,
+    houseBattery: 86,
     mileage: 48320,
     interiorTemp: 21,
     exteriorTemp: 14,
@@ -22,9 +23,10 @@ export const normalStateFixture: VehicleSnapshot = {
 export const warningStateFixture: VehicleSnapshot = {
   status: {
     fuelLevel: 8,
-    oilLevel: 'Low',
+    oilLife: 6,
     doorLocked: false,
-    batteryVoltage: 11.2,
+    vanBattery: 11.2,
+    houseBattery: 14,
     mileage: 48320,
     interiorTemp: 19,
     exteriorTemp: 9,
