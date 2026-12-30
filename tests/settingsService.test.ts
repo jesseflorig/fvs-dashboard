@@ -37,3 +37,17 @@ test('still works when the browser blocks storage', () => {
   service.setNavPosition('top')
   assert.equal(service.getState().navPosition, 'top')
 })
+
+test('camera previews start lighter, also for settings saved before the choice existed', () => {
+  for (const saved of [null, '{"navPosition":"left"}', '{"cameraPreviews":"fastest"}']) {
+    assert.equal(createSettingsService(() => fakeStorage(saved)).getState().cameraPreviews, 'lighter')
+  }
+})
+
+test('changing one setting keeps the other', () => {
+  const storage = fakeStorage()
+  const service = createSettingsService(() => storage)
+  service.setNavPosition('left')
+  service.setCameraPreviews('faster')
+  assert.deepEqual(createSettingsService(() => storage).getState(), { navPosition: 'left', cameraPreviews: 'faster' })
+})
