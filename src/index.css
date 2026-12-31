@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Phones held sideways. */
+@custom-variant short (@media (height < 500px));
+
 @theme {
   /* Untitled UI Gray */
   --color-gray-25: #FCFCFD;

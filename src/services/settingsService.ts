@@ -1,6 +1,20 @@
-import type { CameraPreviews, NavPosition, Settings } from '../types/settings'
+import type { CameraPreviews, NavPosition, ScreenShape, Settings } from '../types/settings'
 
 export const NAV_POSITIONS: readonly NavPosition[] = ['left', 'right', 'top', 'bottom']
+
+/** The sides where the navigation bar fits. The first is used when the saved side does not. */
+export const FITTING_POSITIONS: Record<ScreenShape, readonly NavPosition[]> = {
+  narrow: ['bottom', 'top'],
+  short: ['left', 'right'],
+  roomy: NAV_POSITIONS,
+}
+
+/** Where to show the bar on this screen. The saved side is kept for when it fits again. */
+export function fitNavPosition(saved: NavPosition, shape: ScreenShape): NavPosition {
+  const fitting = FITTING_POSITIONS[shape]
+  return fitting.includes(saved) ? saved : fitting[0]
+}
+
 export const CAMERA_PREVIEWS: readonly CameraPreviews[] = ['lighter', 'faster']
 
 const STORAGE_KEY = 'fvs-dashboard.settings'

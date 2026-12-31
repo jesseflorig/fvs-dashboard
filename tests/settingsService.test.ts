@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createSettingsService } from '../src/services/settingsService.ts'
+import { createSettingsService, fitNavPosition, NAV_POSITIONS } from '../src/services/settingsService.ts'
 
 function fakeStorage(initial: string | null = null): Storage {
   let value = initial
@@ -50,4 +50,16 @@ test('changing one setting keeps the other', () => {
   service.setNavPosition('left')
   service.setCameraPreviews('faster')
   assert.deepEqual(createSettingsService(() => storage).getState(), { navPosition: 'left', cameraPreviews: 'faster' })
+})
+
+test('narrow screens keep the bar at the top or bottom', () => {
+  assert.deepEqual(NAV_POSITIONS.map(saved => fitNavPosition(saved, 'narrow')), ['bottom', 'bottom', 'top', 'bottom'])
+})
+
+test('short screens keep the bar on the left or right', () => {
+  assert.deepEqual(NAV_POSITIONS.map(saved => fitNavPosition(saved, 'short')), ['left', 'right', 'left', 'left'])
+})
+
+test('roomy screens use the saved position', () => {
+  assert.deepEqual(NAV_POSITIONS.map(saved => fitNavPosition(saved, 'roomy')), NAV_POSITIONS)
 })

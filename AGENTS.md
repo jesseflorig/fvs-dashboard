@@ -19,6 +19,7 @@ src/
 ├── types/          # Data shapes
 ├── data/           # Sample data and service links
 ├── services/       # Only place that reads data or sends commands
+├── hooks/          # Shared React hooks
 ├── components/
 │   ├── ui/         # Shared pieces
 │   ├── shell/      # Dock, status bar and background
