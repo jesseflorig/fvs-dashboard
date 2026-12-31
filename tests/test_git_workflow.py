@@ -112,6 +112,58 @@ class MirrorTest(unittest.TestCase):
         self.assertEqual(self.git("-C", "public", "show-ref"), before)
 
 
+class CheckTest(unittest.TestCase):
+    """Runs the real Makefile with the test tools, Git pushes and the PR script replaced."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.log = self.root / "log"
+        self.repo = self.root / "repo"
+        tools = self.root / "tools"
+        self.repo.mkdir()
+        tools.mkdir()
+        (self.repo / "Makefile").write_bytes((ROOT / "Makefile").read_bytes())
+        self.env = dict(os.environ, PATH=f"{tools}:{os.environ['PATH']}", LOG=str(self.log))
+        for name in ("npm", "python3", "bash", "git"):
+            tool = tools / name
+            tool.write_text(f"""#!/bin/sh
+case "{name} $*" in
+    "git status"*) printf '%s' "$CHANGES"; exit ;;
+    "git symbolic-ref"*) echo feature; exit ;;
+esac
+echo "{name} $*" >> "$LOG"
+test "{name} $*" != "$FAILS"
+""")
+            tool.chmod(0o755)
+
+    def make(self, action, **env):
+        result = subprocess.run(["make", action], cwd=self.repo, env=dict(self.env, **env), capture_output=True)
+        return result.returncode, self.log.read_text().splitlines() if self.log.exists() else []
+
+    def test_checks_run_before_a_push_or_merge(self):
+        checks = ["npm test", "npm run build", "python3 -m unittest tests.test_git_workflow tests.test_deploy"]
+        code, steps = self.make("pr")
+        self.assertEqual((code, steps), (0, checks + ["git push -u gitea HEAD:refs/heads/feature",
+                                                      "python3 scripts/gitea_pr.py create"]))
+        self.log.unlink()
+        code, steps = self.make("merge")
+        self.assertEqual((code, steps[:4]), (0, checks + ["python3 scripts/gitea_pr.py merge"]))
+
+    def test_failed_check_stops_the_push_and_merge(self):
+        for action in ("pr", "merge"):
+            code, steps = self.make(action, FAILS="npm test")
+            self.assertNotEqual(code, 0)
+            self.assertEqual(steps, ["npm test"])
+            self.log.unlink()
+
+    def test_uncommitted_changes_stop_the_check(self):
+        code, steps = self.make("pr", CHANGES=" M src/App.tsx")
+        self.assertNotEqual(code, 0)
+        self.assertEqual(steps, [])
+
+
 READY_PR = {"number": 1, "mergeable": True, "head": {"ref": "feature", "sha": "tip", "repo": {"id": 1}},
             "base": {"ref": "main", "repo": {"id": 1}}}
 CHECKING_PR = dict(READY_PR, mergeable=False)

@@ -39,6 +39,7 @@ dist/               # Build output
 npm run dev     # Start dev server
 npm run build   # Build to dist/
 npm test        # Logic tests (Node built-in runner)
+make check      # All tests and the build, on a clean worktree
 npm run lint    # Not working: eslint is not installed or configured
 ```
 
@@ -50,9 +51,10 @@ except that `make sync` here also deploys.
 
 1. Branch from current `main` as `NNN-short-description`, using the next unused number. Commit only on feature branches.
 2. Review every outgoing commit for secrets and private data.
-3. With approval, `make pr` pushes the branch to Gitea and opens a PR there.
-4. With merge and publication approval, `make merge` merges the reviewed branch on Gitea and
-   runs `make sync`. After a web merge, run `make sync` yourself.
+3. With approval, `make pr` runs `make check`, pushes the branch to Gitea and opens a PR there.
+   A failed check stops the push.
+4. With merge and publication approval, `make merge` runs `make check` again, merges the reviewed
+   branch on Gitea and runs `make sync`. After a web merge, run `make sync` yourself.
 5. `make sync` needs a clean worktree. It switches to `main`, fast-forwards from Gitea and
    publishes that commit to GitHub, then runs `make deploy`. If GitHub is unreachable, run it
    again later, or run `make deploy` to ship without waiting for GitHub.
