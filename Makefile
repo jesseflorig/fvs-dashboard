@@ -1,4 +1,4 @@
-.PHONY: check sync deploy mirror-check feature-push pr merge
+.PHONY: check deploy feature-push pr merge sync mirror-check
 
 # Tests must describe the commit being pushed, so uncommitted changes stop here.
 check:
@@ -7,22 +7,18 @@ check:
 	npm run build
 	python3 -m unittest tests.test_git_workflow tests.test_deploy
 
-feature-push: check
-	@branch=$$(git symbolic-ref --short HEAD) && test "$$branch" != main && git push -u gitea "HEAD:refs/heads/$$branch"
-
-pr: feature-push
-	python3 scripts/gitea_pr.py create
-
-merge: check
-	python3 scripts/gitea_pr.py merge
-	$(MAKE) sync
-
-sync:
-	bash scripts/mirror-main.sh sync
-	$(MAKE) deploy
-
 deploy:
 	bash scripts/deploy.sh publish
 
-mirror-check:
-	bash scripts/mirror-main.sh check
+feature-push merge: check
+
+# Shared push, merge and sync commands.
+MIRROR = public
+AFTER_SYNC = deploy
+REPO_TOOLS ?= ../repo-tools
+ifeq ($(wildcard $(REPO_TOOLS)/workflow.mk),)
+feature-push pr merge sync mirror-check:
+	@echo "Clone gitadmin/repo-tools from Gitea beside this repository, or set REPO_TOOLS" >&2; exit 1
+else
+include $(REPO_TOOLS)/workflow.mk
+endif

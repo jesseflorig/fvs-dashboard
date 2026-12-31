@@ -28,7 +28,7 @@ src/
 ├── App.tsx
 └── main.tsx
 tests/              # Logic tests, workflow tests and the camera preview checklist
-scripts/            # Pull request, sync and deploy scripts
+scripts/            # Deploy script
 deploy/             # Kubernetes manifests
 dist/               # Build output
 ```
@@ -46,8 +46,9 @@ npm run lint    # Not working: eslint is not installed or configured
 ## Git Workflow
 
 Gitea is authoritative. GitHub is a public copy of `main`. Treat everything merged to `main`,
-including its full commit history, as public. The workflow matches the `vanlab` repository,
-except that `make sync` here also deploys.
+including its full commit history, as public. The push, merge and sync commands come from the
+private `repo-tools` repository on Gitea, which `vanlab` also uses. Clone it beside this one. Building
+and testing work without it. Unlike in `vanlab`, `make sync` here also deploys.
 
 1. Branch from current `main` as `NNN-short-description`, using the next unused number. Commit only on feature branches.
 2. Review every outgoing commit for secrets and private data.
