@@ -1,12 +1,11 @@
-export type OilLevelState = 'OK' | 'Low' | 'Check'
-
 export type Forecast = 'clear' | 'partly-cloudy' | 'cloudy' | 'fog' | 'rain' | 'storm' | 'snow'
 
 export interface VehicleStatus {
   fuelLevel: number | null       // percentage 0–100
-  oilLevel: OilLevelState | null
+  oilLife: number | null         // percentage 0–100 left until the next change, not the oil level
   doorLocked: boolean | null
-  batteryVoltage: number | null  // volts
+  vanBattery: number | null      // volts
+  houseBattery: number | null    // charge, percentage 0–100
   mileage: number | null         // miles
   interiorTemp: number | null    // °C
   exteriorTemp: number | null    // °C
@@ -27,5 +26,7 @@ export interface VehicleSnapshot {
 
 export interface StatusThreshold {
   fuelWarningBelow: number       // default: 15 (%)
-  batteryWarningBelow: number    // default: 11.8 (V)
+  oilLifeWarningBelow: number    // default: 10 (%)
+  vanBatteryWarningBelow: number // default: 11.8 (V)
+  houseBatteryWarningBelow: number // default: 20 (%)
 }
