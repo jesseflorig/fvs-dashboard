@@ -9,7 +9,7 @@ network and over Tailscale.
 | Cameras | The four exterior cameras. Each opens its live feed in Home Assistant. | Live from Frigate |
 | Map | Van location, sun times, 3D buildings, saved places and a city brief | Sample location. The brief comes from Wikipedia, Wikidata and Wikimedia Commons, looked up by city name. Places are saved in each browser. |
 | Vanlab | Edge, firewall, Frigate, node and alert status, plus service links | Live from Prometheus |
-| Settings | Navigation bar position: left, right, top or bottom (default) | Saved in each browser |
+| Settings | Navigation bar position and camera preview quality | Saved in each browser |
 
 ## Getting started
 
@@ -47,6 +47,6 @@ To connect real van controls, implement `VanControlService` from
 
 ## Earlier work
 
-The April 2026 prototype is kept at tag `archive/2026-04-prototype`, for reference only.
-Specs 001 to 003 describe it. Spec 004 covers the first version of the current design, before the
-Cameras and Settings tabs.
+The April 2026 prototype and the original design documents are kept in Git history, for reference
+only: the [prototype](https://github.com/jesseflorig/fvs-dashboard/tree/95f07f4ab281b676ece8b4b74d619dfd19bc62cb)
+and the [design documents](https://github.com/jesseflorig/fvs-dashboard/tree/fe91385d8e13c1b21b61386a8ff02b746a1eaa66/specs).

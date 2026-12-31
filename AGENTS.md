@@ -1,29 +1,35 @@
 # fvs-dashboard Development Guidelines
 
-Auto-generated from all feature plans. Last updated: 2026-04-13
+React 19, TypeScript 5 (strict, targeting ES2020), Vite 6, Tailwind CSS v4 with Untitled UI design
+tokens, and MapLibre. The build is static files with no server of its own.
 
-## Active Technologies
-- TypeScript 5 (strict mode) + React 19, Vite 6, Tailwind CSS v4, Untitled UI (003-)
-- Static fixture files in `src/data/` (003-)
+## Planning and documentation
 
-- TypeScript 5 (strict mode), targeting ES2020 + React 19, Vite 6, Tailwind CSS v4, Untitled UI (CLI init), (001-initial-dashboard)
+- When the shared Vault is available, read `Projects/FVS Dashboard/` there first: `Spec.md` for
+  scope and `Architecture.md` for design constraints. The repository must stay usable without it.
+- For a substantial change, agree the requirements and acceptance checks in the Vault and record
+  the choice in `Decision Log.md`. Routine fixes need only a pull request and tests.
+- After a release, update the Vault notes with what changed and what was checked.
+- Keep private notes and credentials out of commits.
 
 ## Project Structure
 
 ```text
 src/
-├── types/          # TypeScript interfaces (vehicle.ts)
-├── data/           # Static fixture files
-├── services/       # Service layer (vehicleService.ts)
+├── types/          # Data shapes
+├── data/           # Sample data and service links
+├── services/       # Only place that reads data or sends commands
 ├── components/
-│   ├── ui/         # Untitled UI primitives
-│   ├── shell/      # Dock and status bar
+│   ├── ui/         # Shared pieces
+│   ├── shell/      # Dock, status bar and background
 │   ├── views/      # One file for each tab
-│   └── panels/     # Map panel
+│   └── panels/     # Map panels
 ├── App.tsx
 └── main.tsx
-specs/              # Feature specs, plans, and research
-dist/               # Build output (static assets)
+tests/              # Logic tests, workflow tests and the camera preview checklist
+scripts/            # Pull request, sync and deploy scripts
+deploy/             # Kubernetes manifests
+dist/               # Build output
 ```
 
 ## Commands
@@ -41,7 +47,7 @@ Gitea is authoritative. GitHub is a public copy of `main`. Treat everything merg
 including its full commit history, as public. The workflow matches the `vanlab` repository,
 except that `make sync` here also deploys.
 
-1. Branch from current `main` as `NNN-short-description`. Commit only on feature branches.
+1. Branch from current `main` as `NNN-short-description`, using the next unused number. Commit only on feature branches.
 2. Review every outgoing commit for secrets and private data.
 3. With approval, `make pr` pushes the branch to Gitea and opens a PR there.
 4. With merge and publication approval, `make merge` merges the reviewed branch on Gitea and
@@ -75,15 +81,9 @@ Do not edit `deploy` by hand or push it to GitHub.
 
 ## Code Style
 
-- TypeScript strict mode — no `any` without explicit justification comment
-- All data shapes defined in `src/types/` before implementation
-- Components read data through `src/services/` — never import fixtures directly
-- Follow Untitled UI design tokens (color, spacing, typography) for all UI
-
-## Recent Changes
-- 003-: Added TypeScript 5 (strict mode) + React 19, Vite 6, Tailwind CSS v4, Untitled UI
-
-- 001-initial-dashboard: Added TypeScript 5 (strict mode), targeting ES2020 + React 19, Vite 6, Tailwind CSS v4, Untitled UI (CLI init),
-
-<!-- MANUAL ADDITIONS START -->
-<!-- MANUAL ADDITIONS END -->
+- TypeScript strict mode. Any use of `any` needs a comment explaining why.
+- Define data shapes in `src/types/` before the code that uses them.
+- Components read data and send commands through `src/services/`. Never import sample data directly.
+- Give each component one clear job. Keep data fetching and app logic out of `src/components/ui/`.
+- Follow Untitled UI design tokens (color, spacing, typography).
+- Build only what the requirement needs. Justify any new dependency.
