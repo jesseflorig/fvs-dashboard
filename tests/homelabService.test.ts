@@ -13,9 +13,10 @@ const results = (overrides: Partial<HomelabResults> = {}): HomelabResults => ({
   memory: [sample({ nodename: 'node1' }, 'NaN')],
   disk: [],
   alerts: [sample({ alertname: 'Watchdog', severity: 'none' }, '1')],
+  edge: [sample({ job: 'edge-node-exporter' }, '1')],
   frigate: [sample({ job: 'nvr-node-exporter' }, '1')],
   firewallExporter: [sample({ job: 'opnsense-exporter' }, '1')],
-  firewallDevices: [sample({ ip: '10.1.10.10' }, '1'), sample({ ip: '10.1.10.11' }, '1')],
+  firewallDevices: [sample({}, '25')],
   ...overrides,
 })
 
@@ -58,9 +59,13 @@ test('reports edge, opnsense and nvr as online', () => {
 
 test('reports each computer as offline', () => {
   assert.equal(online({ frigate: [sample({}, '0')] }).nvr, false)
-  assert.equal(online({ firewallDevices: [sample({ ip: '10.1.10.11' }, '1')] }).edge, false)
-  // Without the firewall there is no way to tell whether edge is online.
-  assert.deepEqual(online({ firewallDevices: [] }), { edge: null, opnsense: false, nvr: true })
+  assert.equal(online({ edge: [sample({}, '0')] }).edge, false)
+  assert.equal(online({ firewallDevices: [] }).opnsense, false)
+})
+
+test('a firewall problem does not change the edge status', () => {
+  assert.deepEqual(online({ firewallDevices: [] }), { edge: true, opnsense: false, nvr: true })
+  assert.deepEqual(online({ firewallExporter: [], firewallDevices: [] }), { edge: true, opnsense: null, nvr: true })
 })
 
 test('reports usage for computers that have it and null for the rest', () => {
@@ -82,7 +87,7 @@ test('reports usage for computers that have it and null for the rest', () => {
 
 test('reports missing monitoring as unknown, not online or offline', () => {
   const unknown = { edge: null, opnsense: null, nvr: null }
-  assert.deepEqual(online({ frigate: [], firewallExporter: [], firewallDevices: [] }), unknown)
+  assert.deepEqual(online({ edge: [], frigate: [], firewallExporter: [], firewallDevices: [] }), unknown)
   assert.equal(online({ firewallExporter: [sample({}, '0')] }).opnsense, null)
 })
 

@@ -2,7 +2,6 @@ import type { ComputerStatus, HomelabSnapshot, PrometheusResponse, PrometheusSam
 
 const PROMETHEUS_URL = 'https://prometheus.fleet1.lan'
 const TIMEOUT_MS = 8000
-const EDGE_IP = '10.1.10.10'
 
 // Node names come from node_uname_info because node-exporter labels only carry addresses.
 const NAMED = '* on (instance) group_left (nodename) node_uname_info'
@@ -15,11 +14,13 @@ const QUERIES = {
   disk: `(1 - min by (instance) (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"})) ${NAMED}`,
   // The firing alerts. The value of each one is the time it started, in seconds.
   alerts: 'ALERTS_FOR_STATE and ignoring (alertstate) ALERTS{alertstate="firing"}',
+  edge: 'up{job="edge-node-exporter"}',
   frigate: 'up{job="nvr-node-exporter"}',
   firewallExporter: 'up{job="opnsense-exporter"}',
-  // Devices the firewall currently sees. opnsense_up is not used because it reads 0
-  // whenever any endpoint fails, including the VPN features this firewall lacks.
-  firewallDevices: 'opnsense_arp_table_entries{expired="false"}',
+  // How many devices the firewall currently sees, or no sample when it sees none. Only the
+  // count is needed, so the list stays out of the browser. opnsense_up is not used because it
+  // reads 0 whenever any endpoint fails, including the VPN features this firewall lacks.
+  firewallDevices: 'count(opnsense_arp_table_entries{expired="false"})',
 } as const
 
 export type HomelabResults = Record<keyof typeof QUERIES, PrometheusSample[]>
@@ -40,19 +41,14 @@ function usageFor({ cpu, memory, disk }: HomelabResults, hostname: string): Reso
 }
 
 function computerStatuses(results: HomelabResults): ComputerStatus[] {
-  const { frigate, firewallExporter, firewallDevices } = results
+  const { edge, frigate, firewallExporter, firewallDevices } = results
   const isUp = (samples: PrometheusSample[]) => (samples.length === 0 ? null : samples[0].value[1] === '1')
   // The exporter runs in the cluster, so it can be up while the firewall does not answer it.
   const firewall = isUp(firewallExporter) ? firewallDevices.length > 0 : null
 
   return [
     { name: 'opnsense', online: firewall, ...usageFor(results, 'opnsense') },
-    // Edge counts as online while the firewall sees it on the network.
-    {
-      name: 'edge',
-      online: firewall ? firewallDevices.some(({ metric }) => metric.ip === EDGE_IP) : null,
-      ...usageFor(results, 'edge'),
-    },
+    { name: 'edge', online: isUp(edge), ...usageFor(results, 'edge') },
     { name: 'nvr', online: isUp(frigate), ...usageFor(results, 'nvr') },
   ]
 }
