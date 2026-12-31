@@ -1,28 +1,35 @@
 import { useSyncExternalStore } from 'react'
-import type { CameraPreviews, NavPosition } from '../../types/settings'
-import { CAMERA_PREVIEWS, NAV_POSITIONS, settingsService } from '../../services/settingsService'
+import { useScreenShape } from '../../hooks/useScreenShape'
+import type { CameraPreviews, NavPosition, ScreenShape } from '../../types/settings'
+import { CAMERA_PREVIEWS, FITTING_POSITIONS, fitNavPosition, NAV_POSITIONS, settingsService } from '../../services/settingsService'
 import { Card } from '../ui/Card'
 import { SegmentedControl } from '../ui/SegmentedControl'
 
 const NAV_LABELS: Record<NavPosition, string> = { left: 'Left', right: 'Right', top: 'Top', bottom: 'Bottom' }
-const NAV_OPTIONS = NAV_POSITIONS.map(id => ({ id, label: NAV_LABELS[id] }))
+const NAV_NOTES: Record<ScreenShape, string> = {
+  narrow: 'Left and right need a wider screen. ',
+  short: 'Top and bottom need a taller screen. ',
+  roomy: '',
+}
 
 const PREVIEW_LABELS: Record<CameraPreviews, string> = { lighter: 'Lighter', faster: 'Faster' }
 const PREVIEW_OPTIONS = CAMERA_PREVIEWS.map(id => ({ id, label: PREVIEW_LABELS[id] }))
 
 export function SettingsView() {
   const { navPosition, cameraPreviews } = useSyncExternalStore(settingsService.subscribe, settingsService.getState)
+  const shape = useScreenShape()
+  const navOptions = NAV_POSITIONS.filter(id => FITTING_POSITIONS[shape].includes(id)).map(id => ({ id, label: NAV_LABELS[id] }))
 
   return (
     <div className="max-w-xl space-y-4">
       <Card title="Navigation bar">
         <SegmentedControl
           label="Navigation bar position"
-          options={NAV_OPTIONS}
-          value={navPosition}
+          options={navOptions}
+          value={fitNavPosition(navPosition, shape)}
           onChange={settingsService.setNavPosition}
         />
-        <p className="mt-2 pl-1 text-sm text-gray-300">Saved in this browser only.</p>
+        <p className="mt-2 pl-1 text-sm text-gray-300">{NAV_NOTES[shape]}Saved in this browser only.</p>
       </Card>
       <Card title="Camera previews">
         <SegmentedControl

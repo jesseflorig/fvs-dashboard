@@ -7,7 +7,8 @@ import { CamerasView } from './components/views/CamerasView'
 import { HomelabView } from './components/views/HomelabView'
 import { SettingsView } from './components/views/SettingsView'
 import { VanView } from './components/views/VanView'
-import { settingsService } from './services/settingsService'
+import { useScreenShape } from './hooks/useScreenShape'
+import { fitNavPosition, settingsService } from './services/settingsService'
 import { vanControlService } from './services/vanControlService'
 import type { NavPosition } from './types/settings'
 
@@ -36,7 +37,8 @@ function viewFromHash(): ViewId {
 
 export function App() {
   const [view, setView] = useState(viewFromHash)
-  const { navPosition } = useSyncExternalStore(settingsService.subscribe, settingsService.getState)
+  const settings = useSyncExternalStore(settingsService.subscribe, settingsService.getState)
+  const navPosition = fitNavPosition(settings.navPosition, useScreenShape())
 
   useEffect(() => {
     const onHashChange = () => setView(viewFromHash())
