@@ -39,8 +39,8 @@ dist/               # Build output
 npm run dev     # Live updates at http://localhost:5173
 npm run build   # Build to dist/
 npm test        # Logic tests (Node built-in runner)
-make check      # All tests and the build, on a clean worktree
-npm run lint    # Not working: eslint is not installed or configured
+make check      # Lint, all tests and the build, on a clean worktree
+npm run lint    # Oxlint, for correctness, React hooks and use of any
 ```
 
 Use `npm run dev` for interface work and reuse a server that is already running. Component edits reach
@@ -90,7 +90,9 @@ Do not edit `deploy` by hand or push it to GitHub.
 
 ## Code Style
 
-- TypeScript strict mode. Any use of `any` needs a comment explaining why.
+- Fix lint findings instead of turning rules off. If a rule is wrong for one line, disable only that rule
+  there and say why. Rules are in `.oxlintrc.json`.
+- TypeScript strict mode. Any use of `any` needs such an exception, with a comment explaining why.
 - Define data shapes in `src/types/` before the code that uses them.
 - Components read data and send commands through `src/services/`. Never import sample data directly.
 - Give each component one clear job. Keep data fetching and app logic out of `src/components/ui/`.

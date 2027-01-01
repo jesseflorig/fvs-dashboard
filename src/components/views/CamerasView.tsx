@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffectEvent, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { Camera } from '../../types/camera'
 import type { CameraPreviews } from '../../types/settings'
 import { cameraService } from '../../services/cameraService'
@@ -38,10 +38,13 @@ function useFeed(id: string, previews: CameraPreviews) {
     loadNext(RETRY_MS)
   }
 
+  // Uses the current preview setting without restarting the timeout when it changes.
+  const onTimeout = useEffectEvent(onError)
+
   // A layout effect, because a picture can fail before a normal effect runs. The timeout
   // would then replace the retry.
   useLayoutEffect(() => {
-    timer.current = setTimeout(onError, TIMEOUT_MS)
+    timer.current = setTimeout(() => onTimeout(), TIMEOUT_MS)
     return () => clearTimeout(timer.current)
   }, [src])
 

@@ -16,6 +16,7 @@ network and over Tailscale.
 ```bash
 npm install
 npm run dev     # http://localhost:5173
+npm run lint    # find likely mistakes with Oxlint
 npm test        # logic tests, needs Node 22.18 or later
 npm run build   # type-check and build static files to dist/
 ```

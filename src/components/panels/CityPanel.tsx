@@ -12,7 +12,7 @@ type Result<T> = { status: 'loading' | 'failed' } | { status: 'ready'; data: T }
 
 /** Loads again whenever `key` changes, and keeps retrying while the van is out of signal. */
 function useLookup<T>(key: string, lookup: (key: string) => Promise<T>): Result<T> {
-  const [result, setResult] = useState<Result<T>>({ status: 'loading' })
+  const [latest, setLatest] = useState<{ key: string; result: Result<T> }>()
 
   useEffect(() => {
     let active = true
@@ -21,15 +21,14 @@ function useLookup<T>(key: string, lookup: (key: string) => Promise<T>): Result<
     async function load() {
       try {
         const data = await lookup(key)
-        if (active) setResult({ status: 'ready', data })
+        if (active) setLatest({ key, result: { status: 'ready', data } })
       } catch {
         if (!active) return
-        setResult({ status: 'failed' })
+        setLatest({ key, result: { status: 'failed' } })
         timer = setTimeout(load, RETRY_MS)
       }
     }
 
-    setResult({ status: 'loading' })
     load()
     return () => {
       active = false
@@ -37,7 +36,8 @@ function useLookup<T>(key: string, lookup: (key: string) => Promise<T>): Result<
     }
   }, [key, lookup])
 
-  return result
+  // A result for another key is out of date, so this one is still loading.
+  return latest?.key === key ? latest.result : { status: 'loading' }
 }
 
 function Facts({ details }: { details: CityDetails }) {
