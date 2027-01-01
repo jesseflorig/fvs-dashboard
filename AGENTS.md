@@ -36,12 +36,16 @@ dist/               # Build output
 ## Commands
 
 ```bash
-npm run dev     # Start dev server
+npm run dev     # Live updates at http://localhost:5173
 npm run build   # Build to dist/
 npm test        # Logic tests (Node built-in runner)
 make check      # All tests and the build, on a clean worktree
 npm run lint    # Not working: eslint is not installed or configured
 ```
+
+Use `npm run dev` for interface work and reuse a server that is already running. Component edits reach
+the browser without a refresh and keep unsaved state. Restart it after changing `vite.config.ts` or dependencies. Before handing off, run
+`make check`, which tests the production build.
 
 ## Git Workflow
 
@@ -60,7 +64,8 @@ and testing work without it. Unlike in `vanlab`, `make sync` here also deploys.
    publishes that commit to GitHub, then runs `make deploy`. If GitHub is unreachable, run it
    again later, or run `make deploy` to ship without waiting for GitHub.
 6. `make mirror-check` compares local, Gitea and GitHub `main` without changing anything.
-7. Delete merged local branches with `git branch -d`. Ask before deleting remote branches.
+7. After verifying a merge, delete its branch locally with `git branch -d` and on Gitea. No separate
+   approval is needed. Never delete `main` or `deploy`.
 
 Never bypass hooks, force-push or push feature branches to GitHub. If the two `main` branches
 diverge, inspect the extra commits instead of forcing a sync.
