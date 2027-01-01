@@ -24,7 +24,8 @@ class CheckTest(unittest.TestCase):
         (self.root / "workflow.mk").write_text(
             "feature-push:\n\techo push >> $$LOG\npr: feature-push\nmerge:\n\techo merge >> $$LOG\n"
             "sync:\n\techo $(MIRROR) $(AFTER_SYNC) >> $$LOG\n")
-        self.env = dict(os.environ, REPO_TOOLS=str(self.root), PATH=f"{tools}:{os.environ['PATH']}", LOG=str(self.log))
+        # Settings given to an outer make must not reach these runs.
+        self.env = dict(os.environ, MAKEFLAGS="", REPO_TOOLS=str(self.root), PATH=f"{tools}:{os.environ['PATH']}", LOG=str(self.log))
         for name in ("npm", "python3", "git"):
             tool = tools / name
             tool.write_text(f"""#!/bin/sh
