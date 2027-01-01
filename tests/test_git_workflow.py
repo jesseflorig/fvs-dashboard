@@ -42,7 +42,7 @@ test "{name} $*" != "$FAILS"
         return result.returncode, self.log.read_text().splitlines() if self.log.exists() else []
 
     def test_checks_run_before_a_push_or_merge(self):
-        checks = ["npm test", "npm run build", "python3 -m unittest tests.test_git_workflow tests.test_deploy"]
+        checks = ["npm run lint", "npm test", "npm run build", "python3 -m unittest tests.test_git_workflow tests.test_deploy"]
         for action, step in (("pr", "push"), ("merge", "merge")):
             self.assertEqual(self.make(action), (0, checks + [step]))
             self.log.unlink()
@@ -57,10 +57,11 @@ test "{name} $*" != "$FAILS"
 
     def test_failed_check_stops_the_push_and_merge(self):
         for action in ("pr", "merge"):
-            code, steps = self.make(action, FAILS="npm test")
-            self.assertNotEqual(code, 0)
-            self.assertEqual(steps, ["npm test"])
-            self.log.unlink()
+            for failing, expected in (("npm run lint", ["npm run lint"]), ("npm test", ["npm run lint", "npm test"])):
+                code, steps = self.make(action, FAILS=failing)
+                self.assertNotEqual(code, 0)
+                self.assertEqual(steps, expected)
+                self.log.unlink()
 
     def test_uncommitted_changes_stop_the_check(self):
         code, steps = self.make("pr", CHANGES=" M src/App.tsx")
