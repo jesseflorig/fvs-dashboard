@@ -9,4 +9,6 @@ export type CameraPreviews = 'lighter' | 'faster'
 export interface Settings {
   navPosition: NavPosition
   cameraPreviews: CameraPreviews
+  /** From 0, heavily frosted, to 100, nearly see-through. */
+  glassClarity: number
 }

@@ -44,12 +44,31 @@ test('camera previews start lighter, also for settings saved before the choice e
   }
 })
 
-test('changing one setting keeps the other', () => {
+test('glass clarity starts in the middle when the saved value is missing or out of range', () => {
+  for (const saved of [null, '{"navPosition":"left"}', '{"glassClarity":"80"}', '{"glassClarity":101}', '{"glassClarity":-5}']) {
+    assert.equal(createSettingsService(() => fakeStorage(saved)).getState().glassClarity, 50)
+  }
+})
+
+test('remembers glass clarity, including fully frosted', () => {
+  for (const clarity of [0, 100]) {
+    const storage = fakeStorage()
+    createSettingsService(() => storage).setGlassClarity(clarity)
+    assert.equal(createSettingsService(() => storage).getState().glassClarity, clarity)
+  }
+})
+
+test('changing one setting keeps the others', () => {
   const storage = fakeStorage()
   const service = createSettingsService(() => storage)
   service.setNavPosition('left')
   service.setCameraPreviews('faster')
-  assert.deepEqual(createSettingsService(() => storage).getState(), { navPosition: 'left', cameraPreviews: 'faster' })
+  service.setGlassClarity(80)
+  assert.deepEqual(createSettingsService(() => storage).getState(), {
+    navPosition: 'left',
+    cameraPreviews: 'faster',
+    glassClarity: 80,
+  })
 })
 
 test('narrow screens keep the bar at the top or bottom', () => {

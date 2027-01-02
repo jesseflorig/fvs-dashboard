@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react'
+import { lazy, Suspense, useEffect, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import { Dock, type ViewId } from './components/shell/Dock'
 import { StatusBar } from './components/shell/StatusBar'
 import { WaveBackground } from './components/shell/WaveBackground'
@@ -47,7 +47,10 @@ export function App() {
   }, [])
 
   return (
-    <div className={`relative isolate flex h-dvh bg-gray-950 ${LAYOUTS[navPosition]}`}>
+    <div
+      className={`relative isolate flex h-dvh bg-gray-950 ${LAYOUTS[navPosition]}`}
+      style={{ '--glass-clarity': settings.glassClarity / 100 } as CSSProperties}
+    >
       <WaveBackground />
       <Dock active={view} position={navPosition} />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">

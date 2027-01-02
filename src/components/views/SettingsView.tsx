@@ -16,7 +16,7 @@ const PREVIEW_LABELS: Record<CameraPreviews, string> = { lighter: 'Lighter', fas
 const PREVIEW_OPTIONS = CAMERA_PREVIEWS.map(id => ({ id, label: PREVIEW_LABELS[id] }))
 
 export function SettingsView() {
-  const { navPosition, cameraPreviews } = useSyncExternalStore(settingsService.subscribe, settingsService.getState)
+  const { navPosition, cameraPreviews, glassClarity } = useSyncExternalStore(settingsService.subscribe, settingsService.getState)
   const shape = useScreenShape()
   const navOptions = NAV_POSITIONS.filter(id => FITTING_POSITIONS[shape].includes(id)).map(id => ({ id, label: NAV_LABELS[id] }))
 
@@ -40,6 +40,29 @@ export function SettingsView() {
         />
         <p className="mt-2 pl-1 text-sm text-gray-300">
           Lighter uses much less data. Faster is sharper and smoother. Saved in this browser only.
+        </p>
+      </Card>
+      <Card title="Glass clarity">
+        <div className="flex items-center gap-3 px-1 text-sm text-gray-300">
+          <span aria-hidden="true">Frosted</span>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={5}
+            value={glassClarity}
+            aria-label="Glass clarity"
+            aria-valuetext={`${glassClarity}% clear`}
+            onChange={event => settingsService.setGlassClarity(Number(event.target.value))}
+            className="h-11 min-w-0 flex-1 cursor-pointer accent-white"
+          />
+          <span aria-hidden="true">Clear</span>
+        </div>
+        <p className="mt-2 pl-1 text-sm text-gray-300">
+          <span className="hidden [@media(prefers-reduced-transparency:reduce)]:inline">
+            This device is set to reduce transparency, so the glass stays solid.{' '}
+          </span>
+          Saved in this browser only.
         </p>
       </Card>
     </div>

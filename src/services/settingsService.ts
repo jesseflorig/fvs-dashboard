@@ -18,7 +18,10 @@ export function fitNavPosition(saved: NavPosition, shape: ScreenShape): NavPosit
 export const CAMERA_PREVIEWS: readonly CameraPreviews[] = ['lighter', 'faster']
 
 const STORAGE_KEY = 'fvs-dashboard.settings'
-const DEFAULTS: Settings = { navPosition: 'bottom', cameraPreviews: 'lighter' }
+const DEFAULTS: Settings = { navPosition: 'bottom', cameraPreviews: 'lighter', glassClarity: 50 }
+
+const isClarity = (value: unknown): value is number =>
+  typeof value === 'number' && value >= 0 && value <= 100
 
 function load(getStorage: () => Storage): Settings {
   try {
@@ -28,6 +31,7 @@ function load(getStorage: () => Storage): Settings {
     return {
       navPosition: navPosition ?? DEFAULTS.navPosition,
       cameraPreviews: cameraPreviews ?? DEFAULTS.cameraPreviews,
+      glassClarity: isClarity(saved?.glassClarity) ? saved.glassClarity : DEFAULTS.glassClarity,
     }
   } catch {
     return DEFAULTS // storage is blocked or its contents are unreadable
@@ -59,6 +63,7 @@ export function createSettingsService(getStorage: () => Storage) {
     },
     setNavPosition: (navPosition: NavPosition) => update({ navPosition }),
     setCameraPreviews: (cameraPreviews: CameraPreviews) => update({ cameraPreviews }),
+    setGlassClarity: (glassClarity: number) => update({ glassClarity }),
   }
 }
 
