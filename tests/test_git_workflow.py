@@ -42,7 +42,7 @@ test "{name} $*" != "$FAILS"
         return result.returncode, self.log.read_text().splitlines() if self.log.exists() else []
 
     def test_checks_run_before_a_push_or_merge(self):
-        checks = ["npm run lint", "npm test", "npm run build", "python3 -m unittest tests.test_git_workflow tests.test_deploy"]
+        checks = ["npm run lint", "npm test", "npm run build", "python3 -m unittest tests.test_git_workflow tests.test_deploy tests.test_seal_token"]
         for action, step in (("pr", "push"), ("merge", "merge")):
             self.assertEqual(self.make(action), (0, checks + [step]))
             self.log.unlink()

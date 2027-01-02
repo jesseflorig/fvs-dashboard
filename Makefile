@@ -6,7 +6,7 @@ check:
 	npm run lint
 	npm test
 	npm run build
-	python3 -m unittest tests.test_git_workflow tests.test_deploy
+	python3 -m unittest tests.test_git_workflow tests.test_deploy tests.test_seal_token
 
 deploy:
 	bash scripts/deploy.sh publish

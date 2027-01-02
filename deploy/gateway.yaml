@@ -33,8 +33,6 @@ spec:
                 secretKeyRef:
                   name: fvs-gateway
                   key: HASS_TOKEN
-                  # Without it the gateway still runs and says that it cannot sign in.
-                  optional: true
           ports:
             - name: http
               containerPort: 8081

@@ -42,6 +42,7 @@ class DeployTest(unittest.TestCase):
             (self.dev / folder).mkdir()
         for path in [*(ROOT / "deploy").iterdir(), *(ROOT / "server").iterdir(), ROOT / "scripts/deploy.sh"]:
             (self.dev / path.relative_to(ROOT)).write_bytes(path.read_bytes())
+        (self.dev / "deploy/gateway-secret.yaml").write_text("kind: SealedSecret\n")
         (self.dev / "app.js").write_text("app")
         self.release("page.html", "one")
 
@@ -68,7 +69,8 @@ class DeployTest(unittest.TestCase):
         (self.dev / "page.html").write_text("local edit")
         self.assertEqual(self.deploy(), 0, self.result.stderr)
         files = self.git("-C", "gitea", "ls-tree", "-r", "--name-only", "deploy").splitlines()
-        self.assertEqual(files, ["assets/app-1.js.gz", "deployment.yaml", "gateway.yaml", "gateway/gateway.ts",
+        self.assertEqual(files, ["assets/app-1.js.gz", "deployment.yaml", "gateway-secret.yaml",
+                                 "gateway.yaml", "gateway/gateway.ts",
                                  "gateway/homeAssistant.ts", "gateway/lights.ts", "gateway/main.js", "gateway/node.js",
                                  "ingressroute.yaml", "kustomization.yaml", "nginx.conf", "service.yaml",
                                  "site/index.html.gz"])
@@ -108,6 +110,13 @@ class DeployTest(unittest.TestCase):
         self.release("page.html", "two")
         self.assertEqual(self.deploy(), 0, self.result.stderr)
         self.assertEqual(self.git("-C", "gitea", "rev-parse", "deploy^"), first)
+
+    def test_needs_the_sealed_token(self):
+        self.git("-C", "dev", "rm", "-q", "deploy/gateway-secret.yaml")
+        self.release("page.html", "two")
+        self.assertNotEqual(self.deploy(), 0)
+        self.assertIn("seal-token.sh", self.result.stderr)
+        self.assertEqual(self.tip(), "")
 
     def test_failures_leave_the_deployed_site_alone(self):
         self.assertEqual(self.deploy(), 0, self.result.stderr)
