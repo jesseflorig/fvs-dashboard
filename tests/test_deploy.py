@@ -1,9 +1,13 @@
 import gzip
 import os
 from pathlib import Path
+import socket
 import subprocess
 import tempfile
+import time
 import unittest
+import urllib.error
+import urllib.request
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -34,9 +38,9 @@ class DeployTest(unittest.TestCase):
         self.git("init", "-q", "--bare", "-b", "main", "gitea")
         self.git("init", "-q", "-b", "main", "dev")
         self.dev = self.root / "dev"
-        for folder in ("deploy", "scripts"):
+        for folder in ("deploy", "scripts", "server"):
             (self.dev / folder).mkdir()
-        for path in [*(ROOT / "deploy").iterdir(), ROOT / "scripts/deploy.sh"]:
+        for path in [*(ROOT / "deploy").iterdir(), *(ROOT / "server").iterdir(), ROOT / "scripts/deploy.sh"]:
             (self.dev / path.relative_to(ROOT)).write_bytes(path.read_bytes())
         (self.dev / "app.js").write_text("app")
         self.release("page.html", "one")
@@ -64,14 +68,35 @@ class DeployTest(unittest.TestCase):
         (self.dev / "page.html").write_text("local edit")
         self.assertEqual(self.deploy(), 0, self.result.stderr)
         files = self.git("-C", "gitea", "ls-tree", "-r", "--name-only", "deploy").splitlines()
-        self.assertEqual(files, ["assets/app-1.js.gz", "deployment.yaml", "ingressroute.yaml", "kustomization.yaml",
-                                 "nginx.conf", "service.yaml", "site/index.html.gz"])
+        self.assertEqual(files, ["assets/app-1.js.gz", "deployment.yaml", "gateway.yaml", "gateway/gateway.ts",
+                                 "gateway/homeAssistant.ts", "gateway/lights.ts", "gateway/main.js", "gateway/node.js",
+                                 "ingressroute.yaml", "kustomization.yaml", "nginx.conf", "service.yaml",
+                                 "site/index.html.gz"])
         page = subprocess.check_output(["git", "-C", "gitea", "show", "deploy:site/index.html.gz"],
                                        cwd=self.root, env=self.env)
         self.assertEqual(gzip.decompress(page), b"one")
         self.assertIn("- assets/app-1.js.gz", self.git("-C", "gitea", "show", "deploy:kustomization.yaml"))
         self.assertEqual((self.dev / "page.html").read_text(), "local edit")
         self.assertEqual(self.git("-C", "dev", "status", "--porcelain"), "M page.html")
+
+    def test_published_gateway_runs_without_the_rest_of_the_project(self):
+        self.assertEqual(self.deploy(), 0, self.result.stderr)
+        self.git("clone", "-q", "-b", "deploy", "gitea", "live")
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            port = probe.getsockname()[1]
+        gateway = subprocess.Popen(["node", "live/gateway/main.js"], cwd=self.root, stdout=subprocess.DEVNULL,
+                                   stderr=subprocess.DEVNULL, env=dict(self.env, PORT=str(port), HASS_TOKEN=""))
+        self.addCleanup(gateway.wait)
+        self.addCleanup(gateway.kill)
+        for _ in range(100):
+            try:
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/events", timeout=5) as events:
+                    self.assertIn(b'"refused"', events.readline())
+                return
+            except urllib.error.URLError:
+                time.sleep(0.05)
+        self.fail("The gateway did not start")
 
     def test_adds_a_commit_only_when_the_site_changes(self):
         self.assertEqual(self.deploy(), 0, self.result.stderr)

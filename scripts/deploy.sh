@@ -47,6 +47,9 @@ render() { # render COMMIT OUTPUT_DIR
     cp "$src"/deploy/* "$out/"
     pack "$src/dist" "$out/site"
     pack "$src/dist/assets" "$out/assets"
+    mkdir "$out/gateway"
+    # Node runs these as they are. Type declarations are only for the editor and the build.
+    find "$src/server" -maxdepth 1 -type f ! -name '*.d.ts' -exec cp {} "$out/gateway/" \;
     (
         cd "$out"
         cat <<'YAML'
@@ -56,6 +59,7 @@ kind: Kustomization
 resources:
   - deployment.yaml
   - service.yaml
+  - gateway.yaml
   - ingressroute.yaml
 # Names include a content hash, so a change to any file rolls out new pods.
 generatorOptions:
@@ -69,6 +73,7 @@ configMapGenerator:
 YAML
         generator site site
         generator site-assets assets
+        generator gateway gateway
     ) > "$out/kustomization.yaml"
 }
 

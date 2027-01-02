@@ -8,6 +8,12 @@ spec:
     - websecure
   tls: {}
   routes:
+    # Traefik tries longer rules first, so this wins over the site below.
+    - match: Host(`fleet1.lan`) && PathPrefix(`/api/`)
+      kind: Rule
+      services:
+        - name: fvs-gateway
+          port: 80
     - match: Host(`fleet1.lan`)
       kind: Rule
       services:

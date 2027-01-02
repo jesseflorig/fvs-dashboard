@@ -1,0 +1,77 @@
+# Holds the Home Assistant token. Separate from the site, which must work without it.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fvs-gateway
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app: fvs-gateway
+  template:
+    metadata:
+      labels:
+        app: fvs-gateway
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: gateway
+          image: node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
+          command: ["node", "/app/main.js"]
+          env:
+            - name: HASS_URL
+              value: http://home-assistant.home-automation.svc.cluster.local:8080
+            - name: HASS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: fvs-gateway
+                  key: HASS_TOKEN
+                  # Without it the gateway still runs and says that it cannot sign in.
+                  optional: true
+          ports:
+            - name: http
+              containerPort: 8081
+          readinessProbe:
+            tcpSocket:
+              port: http
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 5m
+              memory: 64Mi
+            limits:
+              memory: 192Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: app
+              mountPath: /app
+      volumes:
+        - name: app
+          configMap:
+            name: gateway
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fvs-gateway
+spec:
+  selector:
+    app: fvs-gateway
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

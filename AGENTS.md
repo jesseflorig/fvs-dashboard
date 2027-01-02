@@ -97,6 +97,8 @@ Do not edit `deploy` by hand or push it to GitHub.
 - Anyone who can open the dashboard can use what the gateway allows, without signing in. Add devices only
   by name in `server/lights.ts`, check every value, and never pass on a request as it came. Keep the
   door lock out.
+- On the rack it is the separate `fvs-gateway` deployment, and `HASS_TOKEN` comes from the secret of the same
+  name, which Vanlab owns. After replacing the token, restart that deployment.
 - It runs TypeScript directly in Node, with no packages. Node has no type definitions here, so code
   that uses Node's own modules stays in plain JavaScript.
 
