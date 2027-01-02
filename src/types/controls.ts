@@ -1,3 +1,5 @@
+import type { LightReport } from './gateway'
+
 export type LightTone = 'cool' | 'natural' | 'warm'
 
 export interface Light {
@@ -20,7 +22,7 @@ export interface ColorLight {
 
 export interface ColorLightState {
   /** Commands reach the light only when it is ready. */
-  status: 'signed-out' | 'connecting' | 'unreachable' | 'offline' | 'ready'
+  status: LightReport['status']
   light: ColorLight
   nightMode: boolean
   /** The last command did not work. */

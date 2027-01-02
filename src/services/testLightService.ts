@@ -1,26 +1,19 @@
 import type { ColorLight, ColorLightState, RgbColor } from '../types/controls'
-import type { Entity, HomeAssistant } from '../types/homeAssistant'
-import { TEST_LIGHT_ID } from '../data/home-assistant.ts'
-import { homeAssistant } from './homeAssistantService.ts'
+import type { LightChange, LightReport } from '../types/gateway'
+import { gatewayService } from './gatewayService.ts'
 
 export const NIGHT_COLOR: RgbColor = [255, 0, 0]
 const SETTLE_MS = 2000
 
-type Change = Partial<ColorLight>
-
 const sameColor = (a: RgbColor, b: RgbColor) => a.every((value, i) => value === b[i])
 
-/** Home Assistant leaves out the color and brightness while the light is off. */
-function readLight(entity: Entity, last: ColorLight): ColorLight {
-  const { brightness, rgb_color: color } = entity.attributes
-  return {
-    on: entity.state === 'on',
-    brightness: typeof brightness === 'number' ? Math.max(1, Math.round((brightness / 255) * 100)) : last.brightness,
-    color: Array.isArray(color) && color.length === 3 ? (color as unknown as RgbColor) : last.color,
-  }
+interface LightSource {
+  getReport(): LightReport
+  subscribe(listener: () => void): () => void
+  send(change: LightChange): Promise<void>
 }
 
-function matches(light: ColorLight, change: Change): boolean {
+function matches(light: ColorLight, change: LightChange): boolean {
   return (
     (change.on === undefined || change.on === light.on) &&
     (change.brightness === undefined || change.brightness === light.brightness) &&
@@ -28,12 +21,12 @@ function matches(light: ColorLight, change: Change): boolean {
   )
 }
 
-/** One color light in Home Assistant. */
-export function createColorLightService(hass: HomeAssistant, entityId: string) {
+/** One real color light. */
+export function createColorLightService(source: LightSource) {
   const listeners = new Set<() => void>()
   let reported: ColorLight = { on: false, brightness: 100, color: [255, 255, 255] }
-  let wanted: Change = {} // shown until the light reports it, so the slider does not jump back
-  let unsent: Change | null = null
+  let wanted: LightChange = {} // shown until the light reports it, so the slider does not jump back
+  let unsent: LightChange | null = null
   let sending = false
   let settleTimer: ReturnType<typeof setTimeout> | undefined
   let nightMode = false
@@ -43,31 +36,22 @@ export function createColorLightService(hass: HomeAssistant, entityId: string) {
   let state = read()
 
   function read(): ColorLightState {
-    const { status, entities } = hass.getState()
-    const entity = entities[entityId]
-    if (status === 'connected' && entity && ['on', 'off'].includes(entity.state)) {
-      reported = readLight(entity, reported)
+    const report = source.getReport()
+    if (report.status === 'ready') {
+      const { on, brightness, color } = report
+      // Both are missing while the light is off.
+      reported = { on, brightness: brightness ?? reported.brightness, color: color ?? reported.color }
       if (!sending && matches(reported, wanted)) wanted = {}
       return { status: 'ready', light: { ...reported, ...wanted }, nightMode, failed }
     }
     wanted = {}
     unsent = null
-    return { status: status === 'connected' ? 'offline' : status, light: reported, nightMode, failed: false }
+    return { status: report.status, light: reported, nightMode, failed: false }
   }
 
   function refresh() {
     state = read()
     listeners.forEach(listener => listener())
-  }
-
-  function send({ on, brightness, color }: Change): Promise<void> {
-    if (on === false) return hass.callService({ domain: 'light', service: 'turn_off', entityId })
-    return hass.callService({
-      domain: 'light',
-      service: 'turn_on',
-      entityId,
-      data: { ...(brightness && { brightness_pct: brightness }), ...(color && { rgb_color: color }) },
-    })
   }
 
   /** Sends one command at a time. Dragging the slider merges the values in between. */
@@ -80,7 +64,7 @@ export function createColorLightService(hass: HomeAssistant, entityId: string) {
       const change = unsent
       unsent = null
       try {
-        await send(change)
+        await source.send(change)
       } catch {
         unsent = null
         wanted = {}
@@ -95,7 +79,7 @@ export function createColorLightService(hass: HomeAssistant, entityId: string) {
     }, SETTLE_MS)
   }
 
-  function set(change: Change): void {
+  function set(change: LightChange): void {
     if (state.status !== 'ready') return
     // Setting a color or brightness would turn the light on.
     if (!state.light.on && change.on !== true) return
@@ -116,7 +100,7 @@ export function createColorLightService(hass: HomeAssistant, entityId: string) {
     getState: () => state,
     subscribe(listener: () => void): () => void {
       if (listeners.size === 0) {
-        unsubscribe = hass.subscribe(refresh)
+        unsubscribe = source.subscribe(refresh)
         state = read() // it may have changed while nothing was listening
       }
       listeners.add(listener)
@@ -140,4 +124,8 @@ export function createColorLightService(hass: HomeAssistant, entityId: string) {
   }
 }
 
-export const testLightService = createColorLightService(homeAssistant, TEST_LIGHT_ID)
+export const testLightService = createColorLightService({
+  getReport: () => gatewayService.getLight('test'),
+  subscribe: gatewayService.subscribe,
+  send: change => gatewayService.changeLight('test', change),
+})

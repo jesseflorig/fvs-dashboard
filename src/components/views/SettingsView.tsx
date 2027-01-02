@@ -1,12 +1,9 @@
 import { useSyncExternalStore } from 'react'
 import { useScreenShape } from '../../hooks/useScreenShape'
-import type { HomeAssistantStatus } from '../../types/homeAssistant'
 import type { CameraPreviews, NavPosition, ScreenShape } from '../../types/settings'
-import { homeAssistant } from '../../services/homeAssistantService'
 import { CAMERA_PREVIEWS, FITTING_POSITIONS, fitNavPosition, NAV_POSITIONS, settingsService } from '../../services/settingsService'
 import { Card } from '../ui/Card'
 import { SegmentedControl } from '../ui/SegmentedControl'
-import { StatusLabel, type StatusTone } from '../ui/StatusLabel'
 
 const NAV_LABELS: Record<NavPosition, string> = { left: 'Left', right: 'Right', top: 'Top', bottom: 'Bottom' }
 const NAV_NOTES: Record<ScreenShape, string> = {
@@ -17,36 +14,6 @@ const NAV_NOTES: Record<ScreenShape, string> = {
 
 const PREVIEW_LABELS: Record<CameraPreviews, string> = { lighter: 'Lighter', faster: 'Faster' }
 const PREVIEW_OPTIONS = CAMERA_PREVIEWS.map(id => ({ id, label: PREVIEW_LABELS[id] }))
-
-const CONNECTIONS: Record<HomeAssistantStatus, { tone: StatusTone; label: string }> = {
-  'signed-out': { tone: 'neutral', label: 'Signed out' },
-  connecting: { tone: 'neutral', label: 'Connecting' },
-  connected: { tone: 'good', label: 'Connected' },
-  unreachable: { tone: 'bad', label: 'Can’t connect' },
-}
-
-function HomeAssistantCard() {
-  const { status } = useSyncExternalStore(homeAssistant.subscribe, homeAssistant.getState)
-  const signedOut = status === 'signed-out'
-  const { tone, label } = CONNECTIONS[status]
-
-  function signOut() {
-    // This browser forgets the sign-in either way.
-    homeAssistant.signOut().catch(() => console.warn('Home Assistant was not told about the sign-out'))
-  }
-
-  return (
-    <Card title="Home Assistant" action={<StatusLabel tone={tone}>{label}</StatusLabel>}>
-      <div className="flex flex-wrap items-center justify-between gap-3 px-1">
-        <p className="min-w-0 flex-1 text-sm text-gray-300">Controls the test light from this browser.</p>
-        <button type="button" onClick={signedOut ? homeAssistant.signIn : signOut}
-          className="min-h-11 cursor-pointer rounded-full glass-tile px-5 font-medium text-white hover:bg-white/15">
-          {signedOut ? 'Sign in' : 'Sign out'}
-        </button>
-      </div>
-    </Card>
-  )
-}
 
 export function SettingsView() {
   const { navPosition, cameraPreviews, glassClarity } = useSyncExternalStore(settingsService.subscribe, settingsService.getState)
@@ -95,7 +62,6 @@ export function SettingsView() {
           Lighter uses much less data. Faster is sharper and smoother.
         </p>
       </Card>
-      <HomeAssistantCard />
       <p className="px-4 text-sm text-gray-300">Settings are saved in this browser only.</p>
     </div>
   )

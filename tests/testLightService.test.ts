@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict'
 import { beforeEach, mock, test } from 'node:test'
 import { createColorLightService, NIGHT_COLOR } from '../src/services/testLightService.ts'
-import type { HomeAssistant, HomeAssistantState, ServiceCall } from '../src/types/homeAssistant.ts'
+import type { LightChange, LightReport } from '../src/types/gateway.ts'
 
-const ID = 'light.test'
 const BLUE = [0, 0, 255] as const
 const GREEN = [0, 255, 0] as const
 
@@ -14,30 +13,26 @@ beforeEach(() => {
   mock.timers.enable({ apis: ['setTimeout'] })
 })
 
-function setUp(state = 'on', attributes: Record<string, unknown> = { brightness: 128, rgb_color: BLUE }) {
-  let current: HomeAssistantState = { status: 'connected', entities: { [ID]: { state, attributes } } }
+const lit = { status: 'ready', on: true, brightness: 50, color: BLUE } as const
+const dark = { status: 'ready', on: false, brightness: null, color: null } as const
+
+function setUp(first: LightReport = lit) {
+  let current = first
   let listener = () => {}
-  const calls: (ServiceCall & { finish: () => void; fail: () => void })[] = []
-  const hass: HomeAssistant = {
-    getState: () => current,
+  const calls: { change: LightChange; finish: () => void; fail: () => void }[] = []
+  const light = createColorLightService({
+    getReport: () => current,
     subscribe: next => { listener = next; return () => {} },
-    callService: call => new Promise((resolve, reject) => {
-      calls.push({ ...call, finish: resolve, fail: () => reject(new Error('refused')) })
+    send: change => new Promise((resolve, reject) => {
+      calls.push({ change, finish: resolve, fail: () => reject(new Error('refused')) })
     }),
-    signIn: () => {},
-    signOut: async () => {},
-  }
-  const light = createColorLightService(hass, ID)
+  })
   light.subscribe(() => {})
   return {
     light,
     calls,
     shown: () => light.getState().light,
-    setStatus(status: HomeAssistantState['status']) { current = { ...current, status }; listener() },
-    report(next: string, nextAttributes: Record<string, unknown> = {}) {
-      current = { ...current, entities: { [ID]: { state: next, attributes: nextAttributes } } }
-      listener()
-    },
+    report(next: LightReport) { current = next; listener() },
   }
 }
 
@@ -46,17 +41,14 @@ test('reads the light and keeps its last color and brightness while it is off', 
   assert.deepEqual(light.getState(), {
     status: 'ready', light: { on: true, brightness: 50, color: BLUE }, nightMode: false, failed: false,
   })
-  report('off', { brightness: null, rgb_color: null })
+  report(dark)
   assert.deepEqual(shown(), { on: false, brightness: 50, color: BLUE })
 })
 
-test('is ready only when Home Assistant and the light can both be reached', () => {
-  const { light, calls, setStatus, report } = setUp()
-  report('unavailable')
-  assert.equal(light.getState().status, 'offline')
-  light.setLight({ on: false })
-  for (const status of ['signed-out', 'connecting', 'unreachable'] as const) {
-    setStatus(status)
+test('sends nothing unless the light is ready', () => {
+  const { light, calls, report } = setUp()
+  for (const status of ['offline', 'refused', 'connecting', 'unreachable'] as const) {
+    report({ status })
     assert.equal(light.getState().status, status)
     light.setLight({ on: false })
   }
@@ -67,11 +59,11 @@ test('shows a change at once and waits for the light to confirm it', async () =>
   const { light, calls, shown, report } = setUp()
   light.setLight({ on: false })
   assert.equal(shown().on, false)
-  assert.equal(calls[0].service, 'turn_off')
+  assert.deepEqual(calls[0].change, { on: false })
   calls[0].finish()
   await tick()
   assert.equal(shown().on, false)
-  report('off')
+  report(dark)
   mock.timers.tick(2000)
   assert.equal(shown().on, false)
 })
@@ -93,7 +85,7 @@ test('dragging the slider sends one command at a time and ends on the last value
   assert.equal(shown().brightness, 70)
   calls[0].finish()
   await tick()
-  assert.deepEqual(calls.map(call => call.data), [{ brightness_pct: 55 }, { brightness_pct: 70 }])
+  assert.deepEqual(calls.map(call => call.change), [{ brightness: 55 }, { brightness: 70 }])
 })
 
 test('a refused command is reported and undone, until the next one', async () => {
@@ -108,7 +100,7 @@ test('a refused command is reported and undone, until the next one', async () =>
 })
 
 test('a color or brightness does not turn the light on', () => {
-  const { light, calls } = setUp('off')
+  const { light, calls } = setUp(dark)
   light.setLight({ brightness: 90 })
   light.setLight({ color: GREEN })
   assert.equal(calls.length, 0)
@@ -117,30 +109,30 @@ test('a color or brightness does not turn the light on', () => {
 test('night mode turns a lit light red and then restores its color', async () => {
   const { light, calls, report } = setUp()
   light.setNightMode(true)
-  assert.deepEqual(calls[0].data, { rgb_color: NIGHT_COLOR })
+  assert.deepEqual(calls[0].change, { color: NIGHT_COLOR })
   calls[0].finish()
-  report('on', { brightness: 128, rgb_color: NIGHT_COLOR })
+  report({ ...lit, color: NIGHT_COLOR })
   await tick()
   light.setNightMode(false)
-  assert.deepEqual(calls[1].data, { rgb_color: BLUE })
+  assert.deepEqual(calls[1].change, { color: BLUE })
 })
 
 test('night mode leaves a dark light off, and it still comes on in the right color', async () => {
   const { light, calls, report } = setUp()
-  report('off')
+  report(dark)
   light.setNightMode(true)
   assert.equal(calls.length, 0)
   light.setLight({ on: true })
-  assert.deepEqual(calls[0].data, { rgb_color: NIGHT_COLOR })
+  assert.deepEqual(calls[0].change, { on: true, color: NIGHT_COLOR })
   calls[0].finish()
-  report('on', { brightness: 128, rgb_color: NIGHT_COLOR })
+  report({ ...lit, color: NIGHT_COLOR })
   await tick()
   light.setLight({ on: false })
   calls[1].finish()
-  report('off')
+  report(dark)
   await tick()
   light.setNightMode(false)
   assert.equal(calls.length, 2)
   light.setLight({ on: true })
-  assert.deepEqual(calls[2].data, { rgb_color: BLUE })
+  assert.deepEqual(calls[2].change, { on: true, color: BLUE })
 })

@@ -1,11 +1,11 @@
 import { useSyncExternalStore } from 'react'
-import { homeAssistant } from '../../services/homeAssistantService'
 import { testLightService } from '../../services/testLightService'
 import { ColorLightTile, UnavailableLightTile } from '../ui/LightTile'
 
 const PROBLEMS = {
-  connecting: 'Connecting to Home Assistant…',
-  unreachable: 'Can’t reach Home Assistant. Retrying.',
+  connecting: 'Connecting…',
+  unreachable: 'Can’t reach the light controls. Retrying.',
+  refused: 'The dashboard can’t sign in to Home Assistant.',
   offline: 'The light is offline.',
 }
 
@@ -17,14 +17,7 @@ export function TestLight() {
   if (status !== 'ready') {
     return (
       <UnavailableLightTile {...names}>
-        {status === 'signed-out' ? (
-          <button type="button" onClick={homeAssistant.signIn}
-            className="min-h-11 cursor-pointer rounded-full glass-tile px-5 font-medium text-white hover:bg-white/15">
-            Sign in to control it
-          </button>
-        ) : (
-          <p role="status">{PROBLEMS[status]}</p>
-        )}
+        <p role="status">{PROBLEMS[status]}</p>
       </UnavailableLightTile>
     )
   }

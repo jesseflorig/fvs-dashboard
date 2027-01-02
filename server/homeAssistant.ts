@@ -1,10 +1,25 @@
-import type { Entity, HomeAssistant, HomeAssistantState, ServiceCall } from '../types/homeAssistant'
-import { HOME_ASSISTANT_URL, TEST_LIGHT_ID } from '../data/home-assistant.ts'
-import { createHomeAssistantAuth, SignedOutError, type HomeAssistantAuth } from './homeAssistantAuth.ts'
-
 const PING_MS = 30_000
 const REPLY_MS = 10_000
 const MAX_RETRY_MS = 30_000
+
+export interface Entity {
+  state: string
+  attributes: Record<string, unknown>
+}
+
+export interface HomeAssistantState {
+  /** Refused means the token is missing or wrong, so only a restart with another one helps. */
+  status: 'connecting' | 'connected' | 'unreachable' | 'refused'
+  /** Only the entities asked for. Out of date unless the status is connected. */
+  entities: Readonly<Record<string, Entity | undefined>>
+}
+
+export interface ServiceCall {
+  domain: string
+  service: string
+  entityId: string
+  data?: Record<string, unknown>
+}
 
 /** Home Assistant shortens these names: s is state, a is attributes, + is changed and - is removed. */
 interface EntityEvent {
@@ -41,18 +56,19 @@ function applyEvent(current: HomeAssistantState['entities'], { a = {}, c = {}, r
   return entities
 }
 
-/** One live connection, opened when something first subscribes and kept until the page closes. */
-export function createHomeAssistant(
-  baseUrl: string,
-  entityIds: string[],
-  auth: HomeAssistantAuth,
-  createSocket: (url: string) => WebSocket = url => new WebSocket(url),
-): HomeAssistant & { wake(): void; stop(): void } {
+interface Options {
+  url: string
+  token: string
+  entityIds: string[]
+  createSocket?: (url: string) => WebSocket
+}
+
+/** One live connection that reconnects until it is stopped. */
+export function createHomeAssistant({ url, token, entityIds, createSocket = address => new WebSocket(address) }: Options) {
   let state: HomeAssistantState = { status: 'connecting', entities: {} }
   const listeners = new Set<() => void>()
   const waiting = new Map<number, Waiting>()
   let socket: WebSocket | null = null
-  let started = false
   let attempt = 0 // a newer attempt replaces this one
   let nextId = 1
   let retryMs = 1000
@@ -85,14 +101,14 @@ export function createHomeAssistant(
     retryMs = Math.min(retryMs * 2, MAX_RETRY_MS)
   }
 
-  function endSession() {
+  function refuse() {
     disconnect()
-    update({ status: 'signed-out', entities: {} })
+    update({ status: 'refused', entities: {} })
   }
 
   function request(message: Record<string, unknown>): Promise<void> {
     const open = socket
-    if (!open) return Promise.reject(new Error('Not connected to Home Assistant'))
+    if (!open || open.readyState !== 1) return Promise.reject(new Error('Not connected to Home Assistant'))
     const id = nextId++
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
@@ -104,26 +120,22 @@ export function createHomeAssistant(
     })
   }
 
-  /** Phones can drop a connection without either side noticing. */
-  function ping() {
+  /** Reconnects if this fails, because a connection can go silent without closing. */
+  function requestOrReconnect(message: Record<string, unknown>) {
     const current = attempt
-    request({ type: 'ping' }).catch(() => {
+    request(message).catch(() => {
       if (current === attempt) retryLater()
     })
   }
 
-  function receive(message: Message, token: string) {
+  function receive(message: Message) {
     if (message.type === 'auth_required') {
       socket?.send(JSON.stringify({ type: 'auth', access_token: token }))
     } else if (message.type === 'auth_invalid') {
-      auth.forget()
-      endSession()
+      refuse() // trying again would only add failed sign-ins to Home Assistant
     } else if (message.type === 'auth_ok') {
-      pingTimer = setInterval(ping, PING_MS)
-      const current = attempt
-      request({ type: 'subscribe_entities', entity_ids: entityIds }).catch(() => {
-        if (current === attempt) retryLater()
-      })
+      pingTimer = setInterval(() => requestOrReconnect({ type: 'ping' }), PING_MS)
+      requestOrReconnect({ type: 'subscribe_entities', entity_ids: entityIds })
     } else if (message.type === 'event' && message.event) {
       retryMs = 1000
       // The first event after connecting lists everything again.
@@ -139,87 +151,38 @@ export function createHomeAssistant(
     }
   }
 
-  async function connect() {
+  function connect() {
     const current = ++attempt
-    let token: string
-    try {
-      token = await auth.getAccessToken()
-    } catch (error) {
-      if (current !== attempt) return
-      if (error instanceof SignedOutError) endSession()
-      else retryLater()
-      return
-    }
-    if (current !== attempt) return
-    const opened = createSocket(`${baseUrl.replace(/^http/, 'ws')}/api/websocket`)
+    const opened = createSocket(`${url.replace(/^http/, 'ws')}/api/websocket`)
     socket = opened
     // Covers a connection that never opens or never answers.
     retryTimer = setTimeout(() => {
       if (current === attempt && state.status !== 'connected') retryLater()
     }, REPLY_MS)
     opened.onmessage = event => {
-      if (current === attempt) receive(JSON.parse(String(event.data)) as Message, token)
+      if (current === attempt) receive(JSON.parse(String(event.data)) as Message)
     }
     opened.onclose = () => {
       if (current === attempt) retryLater()
     }
+    opened.onerror = () => {} // a close always follows
   }
 
-  async function start() {
-    started = true
-    try {
-      await auth.finishSignIn()
-    } catch {
-      // Connecting reports that the user is still signed out.
-    }
-    await connect()
-  }
+  if (token) connect()
+  else state = { status: 'refused', entities: {} }
 
   return {
     getState: () => state,
-    subscribe(listener) {
+    subscribe(listener: () => void): () => void {
       listeners.add(listener)
-      if (!started) start()
       return () => {
         listeners.delete(listener)
       }
     },
     callService: ({ domain, service, entityId, data = {} }: ServiceCall) =>
       request({ type: 'call_service', domain, service, service_data: data, target: { entity_id: entityId } }),
-    signIn: auth.signIn,
-    signOut() {
-      endSession()
-      return auth.signOut()
-    },
-    /** Checks the connection right away, for when a phone unlocks or finds signal again. */
-    wake() {
-      if (state.status === 'connected') ping()
-      else if (state.status === 'unreachable') {
-        disconnect()
-        connect()
-      }
-    },
     stop: disconnect,
   }
 }
 
-function createForBrowser() {
-  const auth = createHomeAssistantAuth(HOME_ASSISTANT_URL, {
-    getStorage: () => window.localStorage,
-    getSession: () => window.sessionStorage,
-    getUrl: () => window.location.href,
-    open: url => window.location.assign(url),
-    replaceUrl: url => window.history.replaceState(null, '', url),
-    fetch: (...request) => fetch(...request),
-  })
-  const service = createHomeAssistant(HOME_ASSISTANT_URL, [TEST_LIGHT_ID], auth)
-  if (typeof window !== 'undefined') {
-    window.addEventListener('online', service.wake)
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') service.wake()
-    })
-  }
-  return service
-}
-
-export const homeAssistant: HomeAssistant = createForBrowser()
+export type HomeAssistant = Pick<ReturnType<typeof createHomeAssistant>, 'getState' | 'subscribe' | 'callService'>
