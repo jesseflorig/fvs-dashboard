@@ -1,4 +1,5 @@
 import type { GatewayState } from '../src/types/gateway'
+import type { HomelabSnapshot } from '../src/types/homelab'
 import type { HomeAssistant } from './homeAssistant'
 import { LIGHTS, parseChange, readLight, toServiceCall } from './lights.ts'
 
@@ -7,8 +8,14 @@ const MAX_BODY = 1000
 
 const reply = (status: number, message: string) => Response.json({ message }, { status })
 
+interface Sources {
+  hass: HomeAssistant
+  prometheus: { getSnapshot: () => Promise<HomelabSnapshot> }
+  isAllowedOrigin: (origin: string) => boolean
+}
+
 /** Answers the dashboard's requests. Anything not listed here is refused. */
-export function createGateway(hass: HomeAssistant, isAllowedOrigin: (origin: string) => boolean) {
+export function createGateway({ hass, prometheus, isAllowedOrigin }: Sources) {
   function read(): GatewayState {
     const state = hass.getState()
     return { lights: Object.fromEntries(Object.entries(LIGHTS).map(([name, id]) => [name, readLight(state, id)])) }
@@ -56,9 +63,19 @@ export function createGateway(hass: HomeAssistant, isAllowedOrigin: (origin: str
     }
   }
 
+  async function homelab(): Promise<Response> {
+    try {
+      return Response.json(await prometheus.getSnapshot(), { headers: { 'Cache-Control': 'no-store' } })
+    } catch (error) {
+      console.warn(`No cluster status: ${(error as Error).message}`)
+      return reply(502, 'Prometheus did not return usable data')
+    }
+  }
+
   return async function handle(request: Request): Promise<Response> {
     const { pathname } = new URL(request.url)
     if (pathname === '/api/events' && request.method === 'GET') return events()
+    if (pathname === '/api/homelab' && request.method === 'GET') return homelab()
     const light = /^\/api\/lights\/([a-z-]+)$/.exec(pathname)
     if (light && request.method === 'POST') return changeLight(light[1], request)
     return reply(404, 'Not found')

@@ -5,6 +5,7 @@ import { createGateway } from './server/gateway.ts'
 import { createHomeAssistant } from './server/homeAssistant.ts'
 import { LIGHTS } from './server/lights.ts'
 import { toNodeHandler } from './server/node.js'
+import { createPrometheus } from './server/prometheus.ts'
 
 /** Runs the gateway inside the dev server, with the token from .env.local. */
 function gateway(): Plugin {
@@ -14,8 +15,9 @@ function gateway(): Plugin {
       const { HASS_TOKEN = '', HASS_URL = 'https://hass.fleet1.lan' } = loadEnv(server.config.mode, server.config.envDir, 'HASS_')
       if (!HASS_TOKEN) server.config.logger.warn('HASS_TOKEN is not set in .env.local, so the lights cannot be controlled')
       const hass = createHomeAssistant({ url: HASS_URL, token: HASS_TOKEN, entityIds: Object.values(LIGHTS) })
-      const isLocal = (origin: string) => /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)
-      const handle = toNodeHandler(createGateway(hass, isLocal))
+      const prometheus = createPrometheus({ url: 'https://prometheus.fleet1.lan' })
+      const isAllowedOrigin = (origin: string) => /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)
+      const handle = toNodeHandler(createGateway({ hass, prometheus, isAllowedOrigin }))
       server.middlewares.use((req, res, next) => {
         if ((req as { url?: string }).url?.startsWith('/api/')) handle(req, res)
         else next()

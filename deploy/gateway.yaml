@@ -1,10 +1,10 @@
-# Holds the Home Assistant token. Separate from the site, which must work without it.
+# Holds the Home Assistant token and reads Prometheus. Separate from the site, which must work without it.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: fvs-gateway
 spec:
-  replicas: 1
+  replicas: 2
   revisionHistoryLimit: 2
   selector:
     matchLabels:
@@ -21,6 +21,14 @@ spec:
         runAsGroup: 1000
         seccompProfile:
           type: RuntimeDefault
+      # Prefer separate nodes, so the Vanlab tab can still show that a node is down.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: fvs-gateway
       containers:
         - name: gateway
           image: node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
@@ -28,6 +36,8 @@ spec:
           env:
             - name: HASS_URL
               value: http://home-assistant.home-automation.svc.cluster.local:8080
+            - name: PROMETHEUS_URL
+              value: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090
             - name: HASS_TOKEN
               valueFrom:
                 secretKeyRef:

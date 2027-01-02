@@ -8,7 +8,7 @@ network and over Tailscale.
 | Fleet 1 (default) | Lights, climate, door lock, vehicle status and presence | Sample, except the test light, which is controlled through Home Assistant. No sign-in is needed on the Fleet 1 network. |
 | Cameras | The four exterior cameras. Each opens its live feed in Home Assistant. | Live from Frigate |
 | Map | Van location, sun times, 3D buildings, saved places and a city brief | Sample location. The brief comes from Wikipedia, Wikidata and Wikimedia Commons, looked up by city name and kept in each browser for 30 days. Places are saved in each browser. |
-| Vanlab | Edge, firewall, Frigate, node and alert status, plus service links | Live from Prometheus |
+| Vanlab | Edge, firewall, Frigate, node and alert status, plus service links | Live from Prometheus, through the gateway |
 | Settings | Navigation bar position, limited to the sides that fit the screen, glass clarity and camera preview quality | Saved in each browser |
 
 ## Getting started
@@ -21,8 +21,8 @@ npm test        # logic tests, needs Node 22.18 or later
 npm run build   # type-check and build static files to dist/
 ```
 
-The test light goes through the gateway in `server/`, which the dev server runs too. It holds the Home
-Assistant token, so browsers never see it. Copy `.env.example` to `.env.local` and add a token to use
+The test light and the Vanlab tab go through the gateway in `server/`, which the dev server runs too. It
+holds the Home Assistant token, so browsers never see it. Copy `.env.example` to `.env.local` and add a token to use
 the light. Everything else works without one.
 
 Vanlab and Cameras need a connection to the Fleet 1 network and trust in its internal CA. The code
@@ -37,7 +37,7 @@ dashboards then reload themselves. See `AGENTS.md` for details.
 ## Structure
 
 ```
-server/                  # Gateway: the only code that holds a token
+server/                  # Gateway to Home Assistant and Prometheus: the only code that holds a token
 src/
 ├── types/               # Data contracts
 ├── data/                # Sample data and service links

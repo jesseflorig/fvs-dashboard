@@ -72,6 +72,7 @@ class DeployTest(unittest.TestCase):
         self.assertEqual(files, ["assets/app-1.js.gz", "deployment.yaml", "gateway-secret.yaml",
                                  "gateway.yaml", "gateway/gateway.ts",
                                  "gateway/homeAssistant.ts", "gateway/lights.ts", "gateway/main.js", "gateway/node.js",
+                                 "gateway/prometheus.ts",
                                  "ingressroute.yaml", "kustomization.yaml", "nginx.conf", "service.yaml",
                                  "site/index.html.gz"])
         page = subprocess.check_output(["git", "-C", "gitea", "show", "deploy:site/index.html.gz"],

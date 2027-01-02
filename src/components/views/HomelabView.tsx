@@ -136,7 +136,7 @@ export function HomelabView() {
         <p role="alert" className="flex items-center gap-3 rounded-2xl bg-error-950 px-4 py-3 text-error-100">
           <Icon name="alert" />
           <span>
-            Can’t get cluster status from Prometheus ({error}). Retrying every 30 seconds.
+            Can’t get cluster status ({error}). Retrying every 30 seconds.
             {updated && ` Showing data from ${updated}.`}
           </span>
         </p>

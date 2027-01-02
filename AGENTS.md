@@ -2,7 +2,7 @@
 
 React 19, TypeScript 5 (strict, targeting ES2020), Vite 6, Tailwind CSS v4 with Untitled UI design
 tokens, and MapLibre. The site is static files. A small Node service in `server/`, the gateway, controls
-real devices. The site must still open without it.
+real devices and reads Prometheus. The site must still open without it.
 
 ## Planning and documentation
 
@@ -28,7 +28,7 @@ src/
 │   └── panels/     # Map panels
 ├── App.tsx
 └── main.tsx
-server/             # Gateway to Home Assistant, run by the dev server and by server/main.js
+server/             # Gateway to Home Assistant and Prometheus, run by the dev server and by server/main.js
 tests/              # Logic tests, workflow tests and the camera preview checklist
 scripts/            # Deploy script
 deploy/             # Kubernetes manifests
@@ -97,6 +97,7 @@ Do not edit `deploy` by hand or push it to GitHub.
 - Anyone who can open the dashboard can use what the gateway allows, without signing in. Add devices only
   by name in `server/lights.ts`, check every value, and never pass on a request as it came. Keep the
   door lock out.
+- Prometheus queries are fixed in `server/prometheus.ts`. Never run one that a browser sends.
 - On the rack it is the separate `fvs-gateway` deployment, and `HASS_TOKEN` comes from
   `deploy/gateway-secret.yaml`. To replace the token, update `.env.local`, run `bash scripts/seal-token.sh`,
   release it, then restart that deployment.
