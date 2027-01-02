@@ -1,3 +1,5 @@
+import { HOME_ASSISTANT_URL } from './home-assistant'
+
 export interface ServiceLink {
   name: string
   purpose: string
@@ -9,7 +11,7 @@ export interface ServiceLink {
 // uses white, its logo color on dark, and Vaultwarden the blue of Bitwarden, whose apps it serves.
 // Grafana's yellow and Argo CD's light purple were chosen to set them apart from the oranges.
 export const SERVICE_LINKS: ServiceLink[] = [
-  { name: 'Home Assistant', purpose: 'Automation', url: 'https://hass.fleet1.lan', brandColor: '#18BCF2' },
+  { name: 'Home Assistant', purpose: 'Automation', url: HOME_ASSISTANT_URL, brandColor: '#18BCF2' },
   { name: 'Frigate', purpose: 'Cameras', url: 'https://frigate.fleet1.lan', brandColor: '#FFFFFF' },
   { name: 'Grafana', purpose: 'Metrics', url: 'https://grafana.fleet1.lan', brandColor: '#FFC400' },
   { name: 'Argo CD', purpose: 'Deployments', url: 'https://argocd.fleet1.lan', brandColor: '#C4A1FF' },

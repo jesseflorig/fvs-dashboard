@@ -9,6 +9,24 @@ export interface Light {
   tone: LightTone // ignored in night mode
 }
 
+/** Red, green and blue, each from 0 to 255. */
+export type RgbColor = readonly [number, number, number]
+
+export interface ColorLight {
+  on: boolean
+  brightness: number // percentage 1–100
+  color: RgbColor
+}
+
+export interface ColorLightState {
+  /** Commands reach the light only when it is ready. */
+  status: 'signed-out' | 'connecting' | 'unreachable' | 'offline' | 'ready'
+  light: ColorLight
+  nightMode: boolean
+  /** The last command did not work. */
+  failed: boolean
+}
+
 export type ClimateMode = 'off' | 'heat' | 'cool'
 
 export interface Climate {
