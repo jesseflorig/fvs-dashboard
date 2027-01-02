@@ -56,7 +56,7 @@ export function App() {
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <StatusBar title={TITLES[view]}>
           {view === 'van' && !vanControlService.connected && (
-            <SampleNotice>These controls do not operate the van yet.</SampleNotice>
+            <SampleNotice>Only the test light is real.</SampleNotice>
           )}
           {view === 'map' && <SampleNotice>This is not the van’s real location.</SampleNotice>}
         </StatusBar>

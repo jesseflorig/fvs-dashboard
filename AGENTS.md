@@ -1,7 +1,8 @@
 # fvs-dashboard Development Guidelines
 
 React 19, TypeScript 5 (strict, targeting ES2020), Vite 6, Tailwind CSS v4 with Untitled UI design
-tokens, and MapLibre. The build is static files with no server of its own.
+tokens, and MapLibre. The site is static files. A small Node service in `server/`, the gateway, controls
+real devices. The site must still open without it.
 
 ## Planning and documentation
 
@@ -27,6 +28,7 @@ src/
 │   └── panels/     # Map panels
 ├── App.tsx
 └── main.tsx
+server/             # Gateway to Home Assistant, run by the dev server and by server/main.js
 tests/              # Logic tests, workflow tests and the camera preview checklist
 scripts/            # Deploy script
 deploy/             # Kubernetes manifests
@@ -70,7 +72,7 @@ and testing work without it. Unlike in `vanlab`, `make sync` here also deploys.
 Never bypass hooks, force-push or push feature branches to GitHub. If the two `main` branches
 diverge, inspect the extra commits instead of forcing a sync.
 
-Workflow tests: `python3 -m unittest tests.test_git_workflow tests.test_deploy`
+Workflow tests: `python3 -m unittest tests.test_git_workflow tests.test_deploy tests.test_seal_token`
 
 ## Deployment
 
@@ -87,6 +89,19 @@ Do not edit `deploy` by hand or push it to GitHub.
 - The site is served from ConfigMaps, which are limited to 1 MiB each. The build fails if it
   outgrows them.
 - Files in `public/` subfolders are not mounted. Add a volume in `deploy/deployment.yaml` first.
+
+## Gateway
+
+- Only `server/` reads the token. It comes from `HASS_TOKEN`, in `.env.local` on a Mac. Never give it a
+  `VITE_` prefix, print it or send it to the browser. The build fails if a token is in the site.
+- Anyone who can open the dashboard can use what the gateway allows, without signing in. Add devices only
+  by name in `server/lights.ts`, check every value, and never pass on a request as it came. Keep the
+  door lock out.
+- On the rack it is the separate `fvs-gateway` deployment, and `HASS_TOKEN` comes from
+  `deploy/gateway-secret.yaml`. To replace the token, update `.env.local`, run `bash scripts/seal-token.sh`,
+  release it, then restart that deployment.
+- It runs TypeScript directly in Node, with no packages. Node has no type definitions here, so code
+  that uses Node's own modules stays in plain JavaScript.
 
 ## Code Style
 

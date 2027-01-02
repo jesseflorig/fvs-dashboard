@@ -2,8 +2,10 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import type { ClimateMode } from '../../types/controls'
 import type { Forecast, VehicleSnapshot } from '../../types/vehicle'
 import { presenceService } from '../../services/presenceService'
+import { testLightService } from '../../services/testLightService'
 import { TARGET_MAX_F, TARGET_MIN_F, vanControlService } from '../../services/vanControlService'
 import { THRESHOLDS, vehicleService } from '../../services/vehicleService'
+import { TestLight } from '../panels/TestLight'
 import { Card } from '../ui/Card'
 import { Icon, type IconName } from '../ui/Icon'
 import { LightTile } from '../ui/LightTile'
@@ -88,7 +90,18 @@ function VehicleStats({ status }: { status: VehicleSnapshot['status'] }) {
 export function VanView() {
   const { lights, nightMode, climate, doorLocked } = useSyncExternalStore(vanControlService.subscribe, vanControlService.getState)
   const [vehicle, setVehicle] = useState<VehicleSnapshot | null>(null)
-  const anyOn = lights.some(light => light.on)
+  const testLight = useSyncExternalStore(testLightService.subscribe, testLightService.getState)
+  const anyOn = lights.some(light => light.on) || (testLight.status === 'ready' && testLight.light.on)
+
+  function toggleNight() {
+    vanControlService.setNightMode(!nightMode)
+    testLightService.setNightMode(!nightMode)
+  }
+
+  function toggleAll() {
+    vanControlService.setAllLights(!anyOn)
+    testLightService.setLight({ on: !anyOn })
+  }
 
   useEffect(() => {
     vehicleService.getSnapshot().then(setVehicle)
@@ -108,12 +121,12 @@ export function VanView() {
                 aria-pressed={nightMode}
                 aria-label="Night mode"
                 className={`${BUTTON} flex items-center gap-2 px-4 ${nightMode ? 'bg-error-700!' : ''}`}
-                onClick={() => vanControlService.setNightMode(!nightMode)}
+                onClick={toggleNight}
               >
                 <Icon name="moon" className="size-5" />
                 Night
               </button>
-              <button type="button" className={`${BUTTON} px-5`} onClick={() => vanControlService.setAllLights(!anyOn)}>
+              <button type="button" className={`${BUTTON} px-5`} onClick={toggleAll}>
                 {anyOn ? 'All off' : 'All on'}
               </button>
             </div>
@@ -130,6 +143,7 @@ export function VanView() {
                 onTone={tone => vanControlService.setLight(light.id, { tone })}
               />
             ))}
+            <TestLight />
           </div>
         </Card>
         <div className="grid content-start gap-4 sm:grid-cols-2 lg:grid-cols-1 lg:grid-rows-[1fr_auto] lg:content-stretch">

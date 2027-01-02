@@ -44,9 +44,13 @@ render() { # render COMMIT OUTPUT_DIR
         echo "The build has folders that deploy/deployment.yaml does not mount" >&2
         return 1
     fi
+    [[ -e "$src/deploy/gateway-secret.yaml" ]] || { echo "Run scripts/seal-token.sh and commit its output first" >&2; return 1; }
     cp "$src"/deploy/* "$out/"
     pack "$src/dist" "$out/site"
     pack "$src/dist/assets" "$out/assets"
+    mkdir "$out/gateway"
+    # Node runs these as they are. Type declarations are only for the editor and the build.
+    find "$src/server" -maxdepth 1 -type f ! -name '*.d.ts' -exec cp {} "$out/gateway/" \;
     (
         cd "$out"
         cat <<'YAML'
@@ -56,6 +60,8 @@ kind: Kustomization
 resources:
   - deployment.yaml
   - service.yaml
+  - gateway.yaml
+  - gateway-secret.yaml
   - ingressroute.yaml
 # Names include a content hash, so a change to any file rolls out new pods.
 generatorOptions:
@@ -69,6 +75,7 @@ configMapGenerator:
 YAML
         generator site site
         generator site-assets assets
+        generator gateway gateway
     ) > "$out/kustomization.yaml"
 }
 
