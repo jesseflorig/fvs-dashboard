@@ -96,10 +96,28 @@ class DeployTest(unittest.TestCase):
             try:
                 with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/events", timeout=5) as events:
                     self.assertIn(b'"refused"', events.readline())
-                return
+                break
             except urllib.error.URLError:
                 time.sleep(0.05)
-        self.fail("The gateway did not start")
+        else:
+            self.fail("The gateway did not start")
+
+        # Empty commands reach validation (400) only for same-site dashboard requests.
+        for host, origin, expected in [
+            ("fleet1.lan", "https://fleet1.lan", 400),
+            ("fleet1.cloud", "https://fleet1.cloud", 400),
+            ("fleet1.lan", "https://fleet1.cloud", 403),
+            ("fleet1.cloud", "https://fleet1.lan", 403),
+            ("fleet1.cloud", "http://fleet1.cloud", 403),
+            ("other.example", "https://other.example", 403),
+        ]:
+            with self.subTest(host=host, origin=origin):
+                request = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/lights/test", data=b"{}",
+                    headers={"Host": host, "Origin": origin, "Content-Type": "application/json"})
+                with self.assertRaises(urllib.error.HTTPError) as error:
+                    urllib.request.urlopen(request, timeout=5)
+                self.assertEqual(error.exception.code, expected)
 
     def test_adds_a_commit_only_when_the_site_changes(self):
         self.assertEqual(self.deploy(), 0, self.result.stderr)

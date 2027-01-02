@@ -11,7 +11,7 @@ const reply = (status: number, message: string) => Response.json({ message }, { 
 interface Sources {
   hass: HomeAssistant
   prometheus: { getSnapshot: () => Promise<HomelabSnapshot> }
-  isAllowedOrigin: (origin: string) => boolean
+  isAllowedOrigin: (origin: string, host: string) => boolean
 }
 
 /** Answers the dashboard's requests. Anything not listed here is refused. */
@@ -43,7 +43,9 @@ export function createGateway({ hass, prometheus, isAllowedOrigin }: Sources) {
 
   async function changeLight(name: string, request: Request): Promise<Response> {
     // Browsers always name the page that sent a command, so other websites cannot control anything.
-    if (!isAllowedOrigin(request.headers.get('Origin') ?? '')) return reply(403, 'Not allowed from here')
+    if (!isAllowedOrigin(request.headers.get('Origin') ?? '', request.headers.get('Host') ?? '')) {
+      return reply(403, 'Not allowed from here')
+    }
     if (!Object.hasOwn(LIGHTS, name)) return reply(404, 'Unknown light')
     const text = await request.text()
     let body: unknown
