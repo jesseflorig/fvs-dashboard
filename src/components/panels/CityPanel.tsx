@@ -176,7 +176,7 @@ export function CityPanel({ city, ...nearby }: { city: string } & NearbyControls
   const result = useLookup(city, cityService.getBrief)
 
   return (
-    <Card title={`About ${city}`} className="lg:h-full">
+    <Card title={`About ${city}`} className="lg:col-span-2 lg:h-full">
       <div className="-mx-2 min-h-0 flex-1 space-y-3 overflow-y-auto px-2 text-sm text-gray-300">
         {result.status === 'loading' && <p className="px-1">Loading…</p>}
         {result.status === 'failed' && (

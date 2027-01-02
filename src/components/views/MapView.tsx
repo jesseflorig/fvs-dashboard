@@ -30,7 +30,7 @@ export default function MapView() {
   }
 
   return (
-    <div className="flex flex-col gap-4 lg:grid lg:h-full lg:grid-cols-4 lg:grid-rows-1">
+    <div className="flex flex-col gap-4 lg:grid lg:h-full lg:grid-cols-5 lg:grid-rows-1">
       {/* Swiping the map pans it, so on phones the city card must stay in view to scroll the page. */}
       <div ref={mapArea} className="h-[45dvh] min-h-60 shrink-0 lg:col-span-3 lg:h-full lg:min-h-0">
         <LocationPanel location={location} spot={shown} onLeaveSpot={() => setShown(null)} />

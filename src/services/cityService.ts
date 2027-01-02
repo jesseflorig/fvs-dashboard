@@ -1,4 +1,5 @@
 import type { CityBrief, CityDetails, NearbyPlace } from '../types/city'
+import { createLookupCache } from './lookupCache.ts'
 
 const SUMMARY_URL = 'https://en.wikipedia.org/api/rest_v1/page/summary/'
 const WIKIDATA_URL = 'https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*'
@@ -55,9 +56,7 @@ const WORTH_A_VISIT =
 const NOT_A_VISIT =
   /\b(shooting|attack|killing|murder|assassination|crash|collision|disaster|proposed|construction|former|defunct|demolished|closed|school|college|company|agency)\b|\d{4}\s?[–-]\s?\d{4}/i
 
-const cache = new Map<string, CityBrief | null>()
-const detailsCache = new Map<string, CityDetails>()
-const nearbyCache = new Map<string, NearbyPlace[]>()
+const cache = createLookupCache(() => window.localStorage)
 
 async function getJson<T>(url: string, site: string): Promise<T> {
   const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) })
@@ -104,97 +103,88 @@ async function getCounty(entity: Entity): Promise<string | null> {
   return /\b(County|Parish|Borough|Census Area)\b/.test(name) ? name : null
 }
 
-export const cityService = {
-  /**
-   * The start of the city's Wikipedia article, or null when there is no clear match. Only the
-   * city name is sent, never coordinates. Answers are kept until the page reloads.
-   */
-  async getBrief(city: string): Promise<CityBrief | null> {
-    const known = cache.get(city)
-    if (known !== undefined) return known
+/**
+ * The start of the city's Wikipedia article, or null when there is no clear match. Only the
+ * city name is sent, never coordinates.
+ */
+async function getBrief(city: string): Promise<CityBrief | null> {
+  const response = await fetch(SUMMARY_URL + encodeURIComponent(city), {
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  })
+  if (!response.ok && response.status !== 404) {
+    throw new Error(`Wikipedia returned HTTP ${response.status}`)
+  }
 
-    const response = await fetch(SUMMARY_URL + encodeURIComponent(city), {
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    })
-    if (!response.ok && response.status !== 404) {
-      throw new Error(`Wikipedia returned HTTP ${response.status}`)
-    }
-
-    let brief: CityBrief | null = null
-    if (response.ok) {
-      const page = (await response.json()) as WikipediaSummary
-      // Other types include lists of places that share a name.
-      if (page.type === 'standard') {
-        brief = {
-          title: page.title,
-          summary: page.extract,
-          url: page.content_urls.desktop.page,
-          imageUrl: page.thumbnail?.source ?? null,
-          wikidataId: page.wikibase_item ?? null,
-        }
+  let brief: CityBrief | null = null
+  if (response.ok) {
+    const page = (await response.json()) as WikipediaSummary
+    // Other types include lists of places that share a name.
+    if (page.type === 'standard') {
+      brief = {
+        title: page.title,
+        summary: page.extract,
+        url: page.content_urls.desktop.page,
+        imageUrl: page.thumbnail?.source ?? null,
+        wikidataId: page.wikibase_item ?? null,
       }
     }
-    cache.set(city, brief)
-    return brief
-  },
+  }
+  return brief
+}
 
-  /** Details from the Wikidata entry that belongs to a city's Wikipedia article. */
-  async getDetails(wikidataId: string): Promise<CityDetails> {
-    const known = detailsCache.get(wikidataId)
-    if (known) return known
+/** Details from the Wikidata entry that belongs to a city's Wikipedia article. */
+async function getDetails(wikidataId: string): Promise<CityDetails> {
+  const entity = await getEntity(wikidataId, 'props=claims%7Csitelinks&sitefilter=enwikivoyage')
+  const population = bestClaim<{ amount: string }>(entity, PROPERTY.population)
+  const elevation = convert(entity, PROPERTY.elevation, FEET_PER_UNIT)
+  const founded = bestClaim<{ time: string; precision: number }>(entity, PROPERTY.founded)?.value
+  const website = bestClaim<string>(entity, PROPERTY.website)?.value
+  const banner = bestClaim<string>(entity, PROPERTY.banner)?.value
+  const guide = entity.sitelinks?.enwikivoyage?.title
 
-    const entity = await getEntity(wikidataId, 'props=claims%7Csitelinks&sitefilter=enwikivoyage')
-    const population = bestClaim<{ amount: string }>(entity, PROPERTY.population)
-    const elevation = convert(entity, PROPERTY.elevation, FEET_PER_UNIT)
-    const founded = bestClaim<{ time: string; precision: number }>(entity, PROPERTY.founded)?.value
-    const website = bestClaim<string>(entity, PROPERTY.website)?.value
-    const banner = bestClaim<string>(entity, PROPERTY.banner)?.value
-    const guide = entity.sitelinks?.enwikivoyage?.title
+  return {
+    county: await getCounty(entity),
+    population: population && { count: Number(population.value.amount), year: population.year },
+    areaSqMi: convert(entity, PROPERTY.area, SQ_MI_PER_UNIT),
+    elevationFeet: elevation === null ? null : Math.round(elevation),
+    // Below 9, the date is only good to a decade or a century.
+    foundedYear: founded && founded.precision >= 9 ? yearOf(founded.time) : null,
+    websiteUrl: website && /^https?:\/\//.test(website) ? website : null,
+    travelGuideUrl: guide
+      ? `https://en.wikivoyage.org/wiki/${encodeURIComponent(guide.replace(/ /g, '_'))}`
+      : null,
+    bannerUrl: banner ? `${BANNER_URL}${encodeURIComponent(banner)}?width=1280` : null,
+  }
+}
 
-    const details: CityDetails = {
-      county: await getCounty(entity),
-      population: population && { count: Number(population.value.amount), year: population.year },
-      areaSqMi: convert(entity, PROPERTY.area, SQ_MI_PER_UNIT),
-      elevationFeet: elevation === null ? null : Math.round(elevation),
-      // Below 9, the date is only good to a decade or a century.
-      foundedYear: founded && founded.precision >= 9 ? yearOf(founded.time) : null,
-      websiteUrl: website && /^https?:\/\//.test(website) ? website : null,
-      travelGuideUrl: guide
-        ? `https://en.wikivoyage.org/wiki/${encodeURIComponent(guide.replace(/ /g, '_'))}`
-        : null,
-      bannerUrl: banner ? `${BANNER_URL}${encodeURIComponent(banner)}?width=1280` : null,
-    }
-    detailsCache.set(wikidataId, details)
-    return details
-  },
-
-  /** Well-known places around a city, most popular first. Takes the city's article title. */
-  async getNearby(title: string): Promise<NearbyPlace[]> {
-    const known = nearbyCache.get(title)
-    if (known) return known
-
-    const search = new URLSearchParams({
-      generator: 'search',
-      gsrsearch: `neartitle:"${NEARBY_RADIUS},${title.replace(/"/g, '')}"`,
-      gsrqiprofile: 'popular_inclinks_pv',
-      gsrlimit: '50',
-      prop: 'description|info|coordinates',
-      inprop: 'url',
-      colimit: 'max',
+/** Well-known places around a city, most popular first. Takes the city's article title. */
+async function getNearby(title: string): Promise<NearbyPlace[]> {
+  const search = new URLSearchParams({
+    generator: 'search',
+    gsrsearch: `neartitle:"${NEARBY_RADIUS},${title.replace(/"/g, '')}"`,
+    gsrqiprofile: 'popular_inclinks_pv',
+    gsrlimit: '50',
+    prop: 'description|info|coordinates',
+    inprop: 'url',
+    colimit: 'max',
+  })
+  const body = await getJson<{ query?: { pages: SearchPage[] } }>(`${SEARCH_URL}&${search}`, 'Wikipedia')
+  return (body.query?.pages ?? [])
+    .sort((a, b) => a.index - b.index)
+    .filter(({ title: name, description = '' }) =>
+      WORTH_A_VISIT.test(description) && !NOT_A_VISIT.test(`${name} ${description}`))
+    .flatMap(({ title: name, description = '', fullurl, coordinates }) => {
+      const spot = coordinates?.[0]
+      return spot
+        ? [{ title: name, description, url: fullurl, latitude: spot.lat, longitude: spot.lon }]
+        : []
     })
-    const body = await getJson<{ query?: { pages: SearchPage[] } }>(`${SEARCH_URL}&${search}`, 'Wikipedia')
-    const places = (body.query?.pages ?? [])
-      .sort((a, b) => a.index - b.index)
-      .filter(({ title: name, description = '' }) =>
-        WORTH_A_VISIT.test(description) && !NOT_A_VISIT.test(`${name} ${description}`))
-      .flatMap(({ title: name, description = '', fullurl, coordinates }) => {
-        const spot = coordinates?.[0]
-        return spot
-          ? [{ title: name, description, url: fullurl, latitude: spot.lat, longitude: spot.lon }]
-          : []
-      })
-      .slice(0, NEARBY_LIMIT)
-    nearbyCache.set(title, places)
-    return places
-  },
+    .slice(0, NEARBY_LIMIT)
+}
+
+/** Answers are kept in this browser for 30 days. */
+export const cityService = {
+  getBrief: (city: string) => cache.get(`brief:${city}`, () => getBrief(city)),
+  getDetails: (wikidataId: string) => cache.get(`details:${wikidataId}`, () => getDetails(wikidataId)),
+  getNearby: (title: string) => cache.get(`nearby:${title}`, () => getNearby(title)),
 }
