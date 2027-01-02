@@ -7,8 +7,8 @@ import { SegmentedControl } from '../ui/SegmentedControl'
 
 const NAV_LABELS: Record<NavPosition, string> = { left: 'Left', right: 'Right', top: 'Top', bottom: 'Bottom' }
 const NAV_NOTES: Record<ScreenShape, string> = {
-  narrow: 'Left and right need a wider screen. ',
-  short: 'Top and bottom need a taller screen. ',
+  narrow: 'Left and right need a wider screen.',
+  short: 'Top and bottom need a taller screen.',
   roomy: '',
 }
 
@@ -29,7 +29,7 @@ export function SettingsView() {
           value={fitNavPosition(navPosition, shape)}
           onChange={settingsService.setNavPosition}
         />
-        <p className="mt-2 pl-1 text-sm text-gray-300">{NAV_NOTES[shape]}Saved in this browser only.</p>
+        {NAV_NOTES[shape] && <p className="mt-2 pl-1 text-sm text-gray-300">{NAV_NOTES[shape]}</p>}
       </Card>
       <Card title="Camera previews">
         <SegmentedControl
@@ -39,7 +39,7 @@ export function SettingsView() {
           onChange={settingsService.setCameraPreviews}
         />
         <p className="mt-2 pl-1 text-sm text-gray-300">
-          Lighter uses much less data. Faster is sharper and smoother. Saved in this browser only.
+          Lighter uses much less data. Faster is sharper and smoother.
         </p>
       </Card>
       <Card title="Glass clarity">
@@ -58,13 +58,11 @@ export function SettingsView() {
           />
           <span aria-hidden="true">Frosted</span>
         </div>
-        <p className="mt-2 pl-1 text-sm text-gray-300">
-          <span className="hidden [@media(prefers-reduced-transparency:reduce)]:inline">
-            This device is set to reduce transparency, so the glass stays solid.{' '}
-          </span>
-          Saved in this browser only.
+        <p className="mt-2 hidden pl-1 text-sm text-gray-300 [@media(prefers-reduced-transparency:reduce)]:block">
+          This device is set to reduce transparency, so the glass stays solid.
         </p>
       </Card>
+      <p className="px-4 text-sm text-gray-300">Settings are saved in this browser only.</p>
     </div>
   )
 }
