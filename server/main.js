@@ -17,7 +17,9 @@ const {
 if (!HASS_TOKEN) console.warn('HASS_TOKEN is not set, so the lights cannot be controlled')
 const hass = createHomeAssistant({ url: HASS_URL, token: HASS_TOKEN, entityIds: Object.values(LIGHTS) })
 const prometheus = createPrometheus({ url: PROMETHEUS_URL })
-const isAllowedOrigin = origin => origin === DASHBOARD_ORIGIN
+// Keep the two sites isolated even when both point to this gateway.
+const isAllowedOrigin = (origin, host) =>
+  origin === `https://${host}` && (origin === DASHBOARD_ORIGIN || origin === 'https://fleet1.cloud')
 const server = createServer(toNodeHandler(createGateway({ hass, prometheus, isAllowedOrigin })))
 server.listen(Number(PORT), () => console.log(`Gateway listening on port ${PORT}`))
 

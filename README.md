@@ -1,7 +1,10 @@
 # FVS Dashboard
 
 A self-hosted, CarPlay-style dashboard for Fleet 1, live at `https://fleet1.lan` on the Fleet 1
-network and over Tailscale.
+network and over Tailscale. The remote entry point is `https://fleet1.cloud`
+behind Cloudflare Access. Vanlab owns the cloud route. Both sites use
+their own same-origin gateway paths for cluster data and test-light control.
+Direct links to LAN services still require a route to the local network.
 
 | View | Contents | Data |
 |---|---|---|
