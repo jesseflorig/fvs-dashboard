@@ -31,17 +31,6 @@ export function SettingsView() {
         />
         {NAV_NOTES[shape] && <p className="mt-2 pl-1 text-sm text-gray-300">{NAV_NOTES[shape]}</p>}
       </Card>
-      <Card title="Camera previews">
-        <SegmentedControl
-          label="Camera previews"
-          options={PREVIEW_OPTIONS}
-          value={cameraPreviews}
-          onChange={settingsService.setCameraPreviews}
-        />
-        <p className="mt-2 pl-1 text-sm text-gray-300">
-          Lighter uses much less data. Faster is sharper and smoother.
-        </p>
-      </Card>
       <Card title="Glass clarity">
         <div className="flex items-center gap-3 px-1 text-sm text-gray-300">
           <span aria-hidden="true">Clear</span>
@@ -60,6 +49,17 @@ export function SettingsView() {
         </div>
         <p className="mt-2 hidden pl-1 text-sm text-gray-300 [@media(prefers-reduced-transparency:reduce)]:block">
           This device is set to reduce transparency, so the glass stays solid.
+        </p>
+      </Card>
+      <Card title="Camera previews">
+        <SegmentedControl
+          label="Camera previews"
+          options={PREVIEW_OPTIONS}
+          value={cameraPreviews}
+          onChange={settingsService.setCameraPreviews}
+        />
+        <p className="mt-2 pl-1 text-sm text-gray-300">
+          Lighter uses much less data. Faster is sharper and smoother.
         </p>
       </Card>
       <p className="px-4 text-sm text-gray-300">Settings are saved in this browser only.</p>
