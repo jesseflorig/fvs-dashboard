@@ -44,19 +44,19 @@ export function SettingsView() {
       </Card>
       <Card title="Glass clarity">
         <div className="flex items-center gap-3 px-1 text-sm text-gray-300">
-          <span aria-hidden="true">Frosted</span>
+          <span aria-hidden="true">Clear</span>
           <input
             type="range"
             min={0}
             max={100}
             step={5}
-            value={glassClarity}
+            value={100 - glassClarity}
             aria-label="Glass clarity"
             aria-valuetext={`${glassClarity}% clear`}
-            onChange={event => settingsService.setGlassClarity(Number(event.target.value))}
+            onChange={event => settingsService.setGlassClarity(100 - Number(event.target.value))}
             className="h-11 min-w-0 flex-1 cursor-pointer accent-white"
           />
-          <span aria-hidden="true">Clear</span>
+          <span aria-hidden="true">Frosted</span>
         </div>
         <p className="mt-2 pl-1 text-sm text-gray-300">
           <span className="hidden [@media(prefers-reduced-transparency:reduce)]:inline">
