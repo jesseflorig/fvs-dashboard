@@ -8,8 +8,10 @@ import { createGateway } from '../server/gateway.ts'
 import type { HomeAssistantState, ServiceCall } from '../server/homeAssistant.ts'
 import { LIGHTS, readLight } from '../server/lights.ts'
 import { toNodeHandler } from '../server/node.js'
+import type { HomelabSnapshot } from '../src/types/homelab.ts'
 
 const ORIGIN = 'https://dash.example'
+const SNAPSHOT: HomelabSnapshot = { computers: [], nodes: [], alerts: [], watchdogFiring: true, fetchedAt: 1 }
 
 function setUp() {
   const calls: ServiceCall[] = []
@@ -22,18 +24,23 @@ function setUp() {
       status: 'connected',
       entities: { [LIGHTS.test]: { state: 'on', attributes: { brightness: 128, rgb_color: [0, 0, 255], secret: 'x' } } },
     } as HomeAssistantState,
+    readHomelab: async () => SNAPSHOT,
   }
   const handle = createGateway({
-    getState: () => world.state,
-    subscribe: listener => {
-      listeners.add(listener)
-      return () => { listeners.delete(listener) }
+    isAllowedOrigin: origin => origin === ORIGIN,
+    prometheus: { getSnapshot: () => world.readHomelab() },
+    hass: {
+      getState: () => world.state,
+      subscribe: listener => {
+        listeners.add(listener)
+        return () => { listeners.delete(listener) }
+      },
+      callService: async call => {
+        calls.push(call)
+        if (world.fails) throw new Error('offline')
+      },
     },
-    callService: async call => {
-      calls.push(call)
-      if (world.fails) throw new Error('offline')
-    },
-  }, origin => origin === ORIGIN)
+  })
   const post = (path: string, body: unknown, origin: string | null = ORIGIN) =>
     handle(new Request(`http://gateway${path}`, {
       method: 'POST',
@@ -97,6 +104,23 @@ test('reports a light only when it can be controlled', () => {
   for (const status of ['connecting', 'unreachable', 'refused'] as const) {
     assert.deepEqual(readLight({ status, entities: {} }, 'a'), { status })
   }
+})
+
+test('reports cluster status, and no internal details when that fails', async () => {
+  const { world, handle } = setUp()
+  const warn = mock.method(console, 'warn', () => {})
+  const get = (path: string, method = 'GET') => handle(new Request(`http://gateway${path}`, { method }))
+  const response = await get('/api/homelab')
+  assert.equal(response.headers.get('cache-control'), 'no-store')
+  assert.deepEqual(await response.json(), SNAPSHOT)
+  assert.equal((await get('/api/homelab', 'POST')).status, 404)
+  assert.equal((await get('/api/homelab/query')).status, 404)
+
+  world.readHomelab = async () => { throw new Error('http://internal.example refused') }
+  const failure = await get('/api/homelab')
+  assert.equal(failure.status, 502)
+  assert.doesNotMatch(await failure.text(), /internal/)
+  warn.mock.restore()
 })
 
 test('works over HTTP: live updates, commands and cleaning up after a viewer leaves', async () => {
